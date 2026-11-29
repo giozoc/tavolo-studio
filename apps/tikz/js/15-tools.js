@@ -460,12 +460,12 @@ function setTool(t){
   if (typeof autPalSync==='function') autPalSync();
   if (typeof cdPalSync==='function') cdPalSync();
   if (typeof czPalSync==='function') czPalSync();
-  document.querySelectorAll('#tools [data-tool]').forEach(b=>b.classList.toggle('on', b.dataset.tool===t));
+  document.querySelectorAll('#rail [data-tool]').forEach(b=>b.classList.toggle('on', b.dataset.tool===t));
   cv.setAttribute('class', t==='select' ? 't-sel' : 't-draw');
   const tips = {node:'Clic per inserire un nodo', line:'Clic per aggiungere punti · doppio clic o Invio per finire · clic sul primo punto per chiudere', arrow:'Trascina tra due punti o due nodi', rect:'Trascina per disegnare un rettangolo', circle:'Trascina dal centro', ellipse:'Trascina il riquadro dell\'ellisse', bezier:'Trascina, poi regola i punti di controllo', free:'Disegna a mano libera', axis:'Trascina il riquadro del grafico'};
   if (tips[t]) hint(tips[t], 3000);
 }
-document.querySelectorAll('#tools [data-tool]').forEach(b=>b.addEventListener('click', ()=>setTool(b.dataset.tool)));
+document.querySelectorAll('#rail [data-tool]').forEach(b=>b.addEventListener('click', ()=>setTool(b.dataset.tool)));
 function revealStmt(){
   const st=lastR.stmts[curStmt()]; if(!st) return;
   const ln=lineOfSrc(st.start); const lh=13*1.55; const top=(ln-1)*lh;

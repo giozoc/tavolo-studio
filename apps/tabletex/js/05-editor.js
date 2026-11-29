@@ -100,7 +100,7 @@ function showMsgs(){
   const list=[...St.issues];
   if (!St.tables.length && St.src.trim()) list.push({s:0,e:0,kind:'i',msg:'nessuna tabella: serve \\begin{tabular}, tabularx, tabular* o longtable'});
   box.innerHTML = list.slice(0,30).map((x,k)=>`<div class="${x.kind}" data-k="${k}">r ${lineOf(St.src,x.s)} · ${esc(x.msg)}</div>`).join('');
-  box.onclick = e=>{ const d=e.target.closest('[data-k]'); if (!d) return; const x=list[+d.dataset.k]; ed.focus(); ed.setSelectionRange(x.s, x.e); scrollEdTo(x.s); };
+  box.onclick = e=>{ const d=e.target.closest('[data-k]'); if (!d) return; const x=list[+d.dataset.k]; setCode(true); ed.focus(); ed.setSelectionRange(x.s, x.e); scrollEdTo(x.s); };
   const ne=St.issues.filter(x=>x.kind==='e').length;
   if (ne) setStatus(`${ne} ${ne===1?'errore':'errori'} nel sorgente`, 'err');
   else if (St.issues.length) setStatus(`${St.issues.length} ${St.issues.length===1?'avviso':'avvisi'}`, 'wrn');
@@ -187,6 +187,15 @@ function acAccept(k){
 }
 $('ac').addEventListener('pointerdown', e=>{ const d=e.target.closest('[data-k]'); if(d){ e.preventDefault(); acAccept(+d.dataset.k); } });
 ed.addEventListener('blur', ()=>setTimeout(()=>$('ac').hidden=true,150));
+/* Esc e poi Tab esce dal codice: qui Tab inserisce due spazi, così da tastiera si può sempre lasciare il campo
+   (Maiusc+Tab torna indietro). Il tasto Esc che chiude i suggerimenti non conta. */
+let edTabOut=false;
+ed.addEventListener('keydown', e=>{
+  if (['Shift','Control','Alt','Meta'].includes(e.key)) return;
+  if (e.key==='Tab' && edTabOut){ edTabOut=false; e.stopImmediatePropagation(); return; }
+  edTabOut = e.key==='Escape' && $('ac').hidden;
+});
+ed.addEventListener('blur', ()=>{ edTabOut=false; });
 ed.addEventListener('keydown', e=>{
   const box=$('ac');
   if (!box.hidden && acItems.length){

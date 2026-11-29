@@ -274,7 +274,15 @@ const View = (()=>{
   });
   box.addEventListener('focus', ()=>{ St.lastPane='grid'; });
 
-  /* ---------- tastiera ---------- */
+  /* ---------- tastiera ----------
+     Esc e poi Tab esce dalla griglia: qui Tab passa alla cella successiva, così da tastiera si può sempre lasciarla. */
+  let tabOut=false;
+  box.addEventListener('keydown', e=>{
+    if (e.target===ced || ['Shift','Control','Alt','Meta'].includes(e.key)) return;
+    if (e.key==='Tab' && tabOut){ tabOut=false; e.stopImmediatePropagation(); return; }
+    tabOut = e.key==='Escape';
+  });
+  box.addEventListener('focusout', e=>{ if (!box.contains(e.relatedTarget)) tabOut=false; });
   box.addEventListener('keydown', e=>{
     if (e.target===ced || !curT()) return;
     const k=e.key, mod=e.ctrlKey||e.metaKey;

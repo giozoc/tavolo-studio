@@ -57,8 +57,10 @@ const Ribbon = (()=>{
     const r = anchor ? anchor.getBoundingClientRect() : $('ribbon').getBoundingClientRect();
     const w = pop.offsetWidth;
     pop.style.left = clamp(r.left, 8, window.innerWidth-w-8)+'px';
-    pop.style.top = (r.bottom+4)+'px';
-    pop.style.maxHeight = Math.max(200, window.innerHeight-r.bottom-16)+'px';
+    /* sotto il pulsante; se lì non c'è posto (la barra in basso, sul telefono) sopra */
+    const below=window.innerHeight-r.bottom-16, above=r.top-16;
+    if (below<260 && above>below){ pop.style.top=''; pop.style.bottom=(window.innerHeight-r.top+4)+'px'; pop.style.maxHeight=above+'px'; }
+    else { pop.style.bottom=''; pop.style.top=(r.bottom+4)+'px'; pop.style.maxHeight=Math.max(200, below)+'px'; }
   }
   function close(refocus=true){
     if (pop.hidden) return;
@@ -111,6 +113,23 @@ const Ribbon = (()=>{
   grid.addEventListener('click', e=>{ const b=e.target.closest('[data-tpl]'); if (b) MF.insert(b.dataset.tpl); });
   $('b-symmore').onclick=e=>toggle('syms', $('b-symmore'));
   { const s=store.get('tl-symcat'); if (s && Catalog.SYMS.some(g=>g.id===s)) cat.value=s; showCat(cat.value); }
+
+
+  /* ---------- telefono: la barra diventa una tastiera con una scheda per sezione ----------
+     Le schede (.rtabs) si vedono solo sotto i 760px; sopra, le sezioni restano tutte visibili. */
+  const rtabs=$('ribbon').querySelector('.rtabs');
+  function showSec(id){
+    rtabs.querySelectorAll('[data-sec]').forEach(t=>{ const on=t.dataset.sec===id; t.setAttribute('aria-selected', String(on)); t.tabIndex=on?0:-1; });
+    document.querySelectorAll('#ribbon .rsec').forEach(x=>x.classList.toggle('cur', x.id===id));
+    close(false);
+  }
+  rtabs.addEventListener('click', e=>{ const t=e.target.closest('[data-sec]'); if (t) showSec(t.dataset.sec); });
+  rtabs.addEventListener('keydown', e=>{
+    if (e.key!=='ArrowLeft' && e.key!=='ArrowRight') return;
+    const all=[...rtabs.querySelectorAll('[data-sec]')], k=all.indexOf(document.activeElement); if (k<0) return;
+    const n=all[(k+(e.key==='ArrowRight'?1:all.length-1))%all.length]; n.focus(); showSec(n.dataset.sec); e.preventDefault();
+  });
+  showSec('r-struct');
 
   MJ.fill($('structs'));
   return {open, close, toggle, insertMatrix, isOpen:()=>!pop.hidden};

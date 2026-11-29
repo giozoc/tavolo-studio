@@ -95,7 +95,7 @@ const Preview = (()=>{
     m.textContent = ne ? `${ne} ${ne===1?'errore':'errori'}` : nw ? `${nw} ${nw===1?'avviso':'avvisi'}` : 'LaTeX valido';
     const pst=$('pvst'); pst.className = ne||mjErr ? 'err' : 'ok'; pst.textContent = mjErr ? 'non compila' : ne ? 'errori nel sorgente' : 'compila';
   }
-  $('msgs').addEventListener('click', e=>{ const d=e.target.closest('[data-p]'); if(!d) return; if (d.dataset.split){ Formulas.split(); return; } const p=+d.dataset.p; ed.focus(); const it=St.issues.find(x=>x.s===p); ed.setSelectionRange(p, it?it.e:p); scrollEdTo(p); });
+  $('msgs').addEventListener('click', e=>{ const d=e.target.closest('[data-p]'); if(!d) return; if (d.dataset.split){ Formulas.split(); return; } const p=+d.dataset.p; setCode(true); ed.focus(); const it=St.issues.find(x=>x.s===p); ed.setSelectionRange(p, it?it.e:p); scrollEdTo(p); });
   return {check, lastOK:()=>lastOK};
 })();
 function scheduleCheck(){ clearTimeout(checkTimer); checkTimer=setTimeout(Preview.check, 180); }

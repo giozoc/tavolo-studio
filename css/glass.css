@@ -1,0 +1,25 @@
+/* ============ LIQUID GLASS: vetro comune a Studio ed editor ============
+   Si collega prima del style.css di ciascuno. Il vetro va solo sui comandi (barre, schede, pannelli, stato, zoom):
+   la figura, la formula e la tabella restano su fondo pieno. Le variabili --bg, --panel, --line… sono quelle dei
+   singoli fogli di stile; qui si aggiungono solo la sfocatura (--blur), la tinta (--gt, --ga) e i riflessi (--gb, --gh, --gs). */
+:root{ --blur:14px; --ga:.38; --gt:255,255,255; --gb:.6; --gh:.9; --gs:.1 }
+:root[data-theme="dark"]{ --gt:28,33,44; --ga:.5; --gb:.14; --gh:.22; --gs:.45 }
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){ --gt:28,33,44; --ga:.5; --gb:.14; --gh:.22; --gs:.45 }}
+
+.glass{
+  background:rgba(var(--gt),var(--ga));
+  -webkit-backdrop-filter:blur(var(--blur)) saturate(180%);
+  backdrop-filter:blur(var(--blur)) saturate(180%);
+  border:1px solid rgba(255,255,255,var(--gb));
+  box-shadow:inset 0 1px 0 rgba(255,255,255,var(--gh)),
+             inset 0 -1px 1px rgba(255,255,255,calc(var(--gh)*.3)),
+             0 8px 26px rgba(8,16,36,var(--gs));
+}
+/* «sheet»: vetro molto più opaco, per il codice e gli elenchi */
+.glass.sheet{ background:rgba(var(--gt),calc(var(--ga) + .42)) }
+
+/* senza backdrop-filter, o se si chiede meno trasparenza o più contrasto, il vetro torna un pannello pieno */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))){ .glass{ background:var(--panel) } }
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more){
+  .glass,.glass.sheet{ background:var(--panel); backdrop-filter:none; -webkit-backdrop-filter:none; border-color:var(--line) }
+}

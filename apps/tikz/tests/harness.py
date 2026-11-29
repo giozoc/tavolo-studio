@@ -18,6 +18,9 @@ async def open_app(p, width=1440, height=900, color_scheme='light', fresh=True):
         url = route.request.url
         if url.startswith('http://app/'):
             f = ROOT / url[len('http://app/'):].split('?')[0]
+            # dentro Tavolo Studio il vetro comune è in css/ della radice (../../css/glass.css)
+            if not f.is_file() and (ROOT.parent.parent / url[len('http://app/'):].split('?')[0]).is_file():
+                f = ROOT.parent.parent / url[len('http://app/'):].split('?')[0]
         elif LIBS and 'cdn.jsdelivr.net/npm/' in url:
             rest = url.split('cdn.jsdelivr.net/npm/')[1].split('?')[0]
             pkg, _, path = rest.partition('/')

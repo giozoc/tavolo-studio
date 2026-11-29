@@ -46,6 +46,42 @@ $('b-theme').onclick=()=>{
   const w=store.get('tl-split'); if (w) $('left').style.width=w;
 })();
 
+/* ---------- mostra/nascondi il codice ----------
+   Il pulsante Codice nella barra e la freccia nell'intestazione del sorgente; lo stato resta in tl-code.
+   Con il codice nascosto i simboli e le strutture vanno nella formula (St è in js/04-editor.js, caricato dopo). */
+function setCode(v){
+  $('left').hidden = !v; $('split').hidden = !v;
+  const b = $('b-code'); b.classList.toggle('on', v); b.setAttribute('aria-pressed', String(v));
+  store.set('tl-code', v ? '' : '0');
+  if (!v && typeof St !== 'undefined') St.lastPane = 'mf';
+}
+$('b-code').onclick = () => setCode($('left').hidden);
+$('b-code-hide').onclick = () => { setCode(false); $('b-code').focus(); };
+setCode(store.get('tl-code') !== '0');
+
+/* ---------- telefono: il menu «…» ----------
+   Sotto i 760px i comandi meno usati passano nel menu «…» della barra. Si spostano gli elementi stessi (stessi id e
+   ascoltatori) e tornano al loro posto, segnato da un commento, quando la finestra si allarga. */
+const PHONE = matchMedia('(max-width:760px)');
+(()=>{
+  const menu=$('more-m'), btn=$('b-more');
+  const ids=['b-clear','b-restore','b-open','b-mac','b-ex','b-export','b-help','b-theme'];
+  const home=new Map(ids.map(id=>{ const m=document.createComment(id); $(id).before(m); return [id,m]; }));
+  const close=()=>{ menu.hidden=true; btn.setAttribute('aria-expanded','false'); };
+  /* anche la barra multifunzione: sul telefono va dopo il foglio e il codice, così l'ordine del tasto Tab segue quello che si vede */
+  const ribHome=document.createComment('ribbon'); $('ribbon').before(ribHome);
+  const place=()=>{
+    for (const id of ids){ if (PHONE.matches) menu.appendChild($(id)); else home.get(id).after($(id)); }
+    if (PHONE.matches) $('main').after($('ribbon')); else ribHome.after($('ribbon'));
+    if (!PHONE.matches) close();
+  };
+  btn.onclick=()=>{ const open=menu.hidden; menu.hidden=!open; btn.setAttribute('aria-expanded', String(open)); if (open) menu.querySelector('button:not(:disabled)')?.focus(); };
+  menu.addEventListener('click', e=>{ if (e.target.closest('button')) close(); });
+  document.addEventListener('pointerdown', e=>{ if (!menu.hidden && !menu.contains(e.target) && !btn.contains(e.target)) close(); });
+  document.addEventListener('keydown', e=>{ if (e.key==='Escape' && !menu.hidden){ close(); btn.focus(); } });
+  PHONE.addEventListener('change', place); place();
+})();
+
 /* ---------- MathJax: rendering SVG delle anteprime, delle icone e delle gallerie ---------- */
 const MJ = (()=>{
   let ready = null;

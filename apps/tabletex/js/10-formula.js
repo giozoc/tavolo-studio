@@ -80,7 +80,7 @@ const Formula = (()=>{
     if (e.key==='Escape'){ e.preventDefault(); e.stopPropagation(); close(); }
     if (e.key==='Enter' && (e.ctrlKey||e.metaKey || e.target!==src)){ e.preventDefault(); apply(); }
   });
-  document.addEventListener('pointerdown', e=>{ if (!fp.hidden && !fp.contains(e.target) && !e.target.closest('#b-formula')) close(); });
+  document.addEventListener('pointerdown', e=>{ if (!fp.hidden && !fp.contains(e.target) && !e.target.closest('#b-formula,#cellbar [data-act="formula"]')) close(); });
 
   /* ---------- ponte con Tavolo MathTeX ----------
      La formula parte nel frammento dell'indirizzo (#tabletex=…, in base64); Tavolo MathTeX, con js/11-ponte.js,

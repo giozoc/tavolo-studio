@@ -127,7 +127,7 @@ function updateMsgs(ms){
   m.className = nerr ? 'err' : 'ok';
   m.textContent = nerr ? `${nerr} errori` : w.length ? `${w.length} avvisi · ${ms|0} ms` : `ok · ${ms|0} ms`;
 }
-$('msgs').addEventListener('click', e=>{ const d=e.target.closest('[data-p]'); if(!d) return; const p=+d.dataset.p; ed.focus(); ed.setSelectionRange(p,p); scrollEdTo(p); });
+$('msgs').addEventListener('click', e=>{ const d=e.target.closest('[data-p]'); if(!d) return; const p=+d.dataset.p; setCode(true); ed.focus(); ed.setSelectionRange(p,p); scrollEdTo(p); });
 function scrollEdTo(p){ const ln=lineOfSrc(p); const lh=13*1.55; ed.scrollTop=Math.max(0,(ln-4)*lh); syncScroll(); }
 
 /* ---------- vista ---------- */
@@ -184,6 +184,37 @@ async function copyText(t, okMsg='Copiato negli appunti'){
   const w=store.get('tz-split'); if (w) $('left').style.width=w;
 })();
 
+/* ---------- mostra/nascondi il codice ----------
+   Il pulsante Codice nella barra e la freccia nell'intestazione del sorgente; lo stato resta in tz-code.
+   Con il codice nascosto il foglio prende tutta la larghezza: il ResizeObserver di #cv ricalcola la vista. */
+function setCode(v){
+  $('left').hidden = !v; $('split').hidden = !v;
+  const b = $('b-code'); b.classList.toggle('on', v); b.setAttribute('aria-pressed', String(v));
+  store.set('tz-code', v ? '' : '0');
+  if (typeof applyView === 'function') applyView();
+}
+$('b-code').onclick = () => setCode($('left').hidden);
+$('b-code-hide').onclick = () => { setCode(false); $('b-code').focus(); };
+setCode(store.get('tz-code') !== '0');
+
+/* ---------- telefono: il menu «…» ----------
+   Sotto i 760px alcuni comandi passano nel menu «…» della barra. Si spostano gli elementi stessi (stessi id e
+   ascoltatori) e tornano al loro posto, segnato da un commento, quando la finestra si allarga. */
+const PHONE = matchMedia('(max-width:760px)');
+(()=>{
+  const menu=$('more-m'), btn=$('b-more');
+  const ids=['b-open','b-data','b-ex','snapstep','b-theme'];
+  const home=new Map(ids.map(id=>{ const m=document.createComment(id); $(id).before(m); return [id,m]; }));
+  const close=()=>{ menu.hidden=true; btn.setAttribute('aria-expanded','false'); };
+  const cap=document.createElement('span'); cap.className='mcap'; cap.textContent='Passo della griglia';   /* didascalia del passo, solo nel menu */
+  const place=()=>{ for (const id of ids){ if (PHONE.matches){ if (id==='snapstep') menu.appendChild(cap); menu.appendChild($(id)); } else home.get(id).after($(id)); } if (!PHONE.matches){ cap.remove(); close(); } };
+  btn.onclick=()=>{ const open=menu.hidden; menu.hidden=!open; btn.setAttribute('aria-expanded', String(open)); if (open) menu.querySelector('button,select')?.focus(); };
+  menu.addEventListener('click', e=>{ if (e.target.closest('button')) close(); });
+  document.addEventListener('pointerdown', e=>{ if (!menu.hidden && !menu.contains(e.target) && !btn.contains(e.target)) close(); });
+  document.addEventListener('keydown', e=>{ if (e.key==='Escape' && !menu.hidden){ close(); btn.focus(); } });
+  PHONE.addEventListener('change', place); place();
+})();
+
 /* ---------- tema ---------- */
 $('b-theme').onclick=()=>{
   const r=document.documentElement; const cur=r.getAttribute('data-theme');
@@ -231,6 +262,15 @@ function acAccept(k){
 }
 $('ac').addEventListener('pointerdown', e=>{ const d=e.target.closest('[data-k]'); if(d){ e.preventDefault(); acAccept(+d.dataset.k); } });
 ed.addEventListener('blur', ()=>setTimeout(()=>$('ac').hidden=true,150));
+/* Esc e poi Tab esce dal codice: qui Tab inserisce due spazi, così da tastiera si può sempre lasciare il campo
+   (Maiusc+Tab torna indietro). Il tasto Esc che chiude i suggerimenti non conta. */
+let edTabOut=false;
+ed.addEventListener('keydown', e=>{
+  if (['Shift','Control','Alt','Meta'].includes(e.key)) return;
+  if (e.key==='Tab' && edTabOut){ edTabOut=false; e.stopImmediatePropagation(); return; }
+  edTabOut = e.key==='Escape' && $('ac').hidden;
+});
+ed.addEventListener('blur', ()=>{ edTabOut=false; });
 ed.addEventListener('keydown', e=>{
   const box=$('ac');
   if (!box.hidden){

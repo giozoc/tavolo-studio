@@ -157,6 +157,7 @@ function openHelp(){
     <tr><td>sqrt · int · sum · pi · infty</td><td>Scorciatoie testuali: diventano √, ∫, Σ, π, ∞</td></tr></table>
     <h3>Nel codice</h3><table class="keys">
     <tr><td>\\ + lettere</td><td>Suggerimenti dei comandi (Tab o Invio per completare)</td></tr>
+    <tr><td>Tab · Esc poi Tab</td><td>Rientra di due spazi · esce dal codice</td></tr>
     <tr><td>Clic su un messaggio</td><td>Porta all'errore nel sorgente</td></tr></table>`);
 }
 $('b-help').onclick=openHelp;

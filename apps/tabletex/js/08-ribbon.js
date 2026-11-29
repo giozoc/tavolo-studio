@@ -247,7 +247,11 @@ const Ribbon = (()=>{
     }
     pop.innerHTML=h; pop.hidden=false;
     Tools.pops[kind]?.bind?.(pop);
-    const b=anchor.getBoundingClientRect(); pop.style.left=Math.max(8, Math.min(b.left, innerWidth-pop.offsetWidth-8))+'px'; pop.style.top=(b.bottom+4)+'px';
+    const b=anchor.getBoundingClientRect(); pop.style.left=Math.max(8, Math.min(b.left, innerWidth-pop.offsetWidth-8))+'px';
+    /* sotto il pulsante; se lì non c'è posto (la barra in basso, sul telefono) sopra */
+    const below=innerHeight-b.bottom-16, above=b.top-16;
+    if (below<260 && above>below){ pop.style.top=''; pop.style.bottom=(innerHeight-b.top+4)+'px'; pop.style.maxHeight=above+'px'; }
+    else { pop.style.bottom=''; pop.style.top=(b.bottom+4)+'px'; pop.style.maxHeight=''; }
     if (kind==='new'){
       const pk=$('pk');
       pk.addEventListener('pointerover', e=>{ const i=e.target.closest('i'); if (!i) return; const r=+i.dataset.r, c=+i.dataset.c; pk.querySelectorAll('i').forEach(x=>x.classList.toggle('on', +x.dataset.r<=r && +x.dataset.c<=c)); $('pk-l').textContent=`${r} × ${c}`; });
@@ -265,12 +269,29 @@ const Ribbon = (()=>{
   document.addEventListener('keydown', e=>{ if (e.key==='Escape' && !pop.hidden){ closePop(); e.stopPropagation(); } }, true);
   document.querySelectorAll('[data-pop]').forEach(b=>b.addEventListener('click', ()=>openPop(b.dataset.pop, b)));
   $('b-new').onclick=()=>openPop('new', $('b-new'));
-  document.querySelectorAll('#ribbon [data-act]').forEach(b=>b.addEventListener('click', ()=>{ act(b.dataset.act); if (St.lastPane==='grid') $('gridbox').focus({preventScroll:true}); }));
+  /* anche la barra della cella sopra il foglio (#cellbar) usa gli stessi comandi */
+  document.querySelectorAll('#ribbon [data-act], #cellbar [data-act]').forEach(b=>b.addEventListener('click', ()=>{ act(b.dataset.act); if (St.lastPane==='grid') $('gridbox').focus({preventScroll:true}); }));
   document.querySelectorAll('#ribbon [data-al]').forEach(b=>b.addEventListener('click', ()=>{ act('align', b.dataset.al); $('gridbox').focus({preventScroll:true}); }));
   document.querySelectorAll('#ribbon [data-cal]').forEach(b=>b.addEventListener('click', ()=>{ act('cellalign', b.dataset.cal); $('gridbox').focus({preventScroll:true}); }));
   /* il pulsante non ruba la selezione alla griglia */
-  $('ribbon').addEventListener('pointerdown', e=>{ if (e.target.closest('button')) e.preventDefault(); });
+  for (const id of ['ribbon','cellbar']) $(id).addEventListener('pointerdown', e=>{ if (e.target.closest('button')) e.preventDefault(); });
   $('envsel').addEventListener('change', ()=>{ act('env', $('envsel').value); });
+
+  /* ---------- telefono: la barra diventa una tastiera con una scheda per sezione ----------
+     Le schede (.rtabs) si vedono solo sotto i 760px; sopra, le sezioni restano tutte visibili. */
+  const rtabs=$('ribbon').querySelector('.rtabs');
+  function showSec(id){
+    rtabs.querySelectorAll('[data-sec]').forEach(t=>{ const on=t.dataset.sec===id; t.setAttribute('aria-selected', String(on)); t.tabIndex=on?0:-1; });
+    document.querySelectorAll('#ribbon .rsec').forEach(x=>x.classList.toggle('cur', x.id===id));
+    if (!pop.hidden) closePop();
+  }
+  rtabs.addEventListener('click', e=>{ const t=e.target.closest('[data-sec]'); if (t) showSec(t.dataset.sec); });
+  rtabs.addEventListener('keydown', e=>{
+    if (e.key!=='ArrowLeft' && e.key!=='ArrowRight') return;
+    const all=[...rtabs.querySelectorAll('[data-sec]')], k=all.indexOf(document.activeElement); if (k<0) return;
+    const n=all[(k+(e.key==='ArrowRight'?1:all.length-1))%all.length]; n.focus(); showSec(n.dataset.sec); e.preventDefault();
+  });
+  showSec('r-table');
 
   /* nuova tabella: si aggiunge al sorgente (o lo sostituisce, se non c'è altro) */
   function newTable(r, c, opts){

@@ -69,14 +69,45 @@ function updateProps(){
   }
   if (canRotate(si)){ const ri=rotInfo(si,[0,0]); h += `<label for="p-rot">rotazione °</label><input type="text" id="p-rot" inputmode="decimal" value="${ri.angle||0}">`; }
   h += `</div>`+pointsHTML(si);
-  h += `<div class="pbtns"><button class="btn" id="p-dup">Duplica</button><button class="btn" id="p-code">Mostra nel codice</button><button class="btn dng" id="p-del">Elimina</button></div>`;
+  h += `<div class="pbtns"><button class="btn" id="p-dup">Duplica</button><button class="btn dng" id="p-del">Elimina</button><button class="btn" id="p-code">Mostra nel codice</button></div>`;
   const focusId = document.activeElement && box.contains(document.activeElement) ? document.activeElement.id : null;
   const caret = focusId && document.activeElement.selectionStart;
-  box.innerHTML = h; box.hidden=false; box.classList.toggle('min', propsMin);
+  box.innerHTML = h; layoutFields(box); box.hidden=false; box.classList.toggle('min', propsMin);
   $('p-min').onclick=()=>{ propsMin=!propsMin; store.set('tz-pmin', propsMin?'1':''); updateProps(); };
   if (focusId){ const el=$(focusId); if (el){ el.focus(); try{ el.setSelectionRange(caret,caret); }catch(e){} } }
   wireProps(si, st, items);
   if (inl!==null) wireNodeSection(inl);
+}
+/* telefono: il pannello sale dal basso. La maniglia in cima (#props::before) si trascina per cambiarne l'altezza massima;
+   un tocco riduce o espande il pannello. L'altezza resta in --sheet-h, usata solo nella versione da telefono. */
+(()=>{ const box=$('props'); let drag=null;
+  box.addEventListener('pointerdown', e=>{
+    if (!PHONE.matches || e.clientY-box.getBoundingClientRect().top>24) return;
+    drag={y:e.clientY, h:box.offsetHeight, moved:false}; box.setPointerCapture(e.pointerId); e.preventDefault();
+  });
+  box.addEventListener('pointermove', e=>{
+    if (!drag) return; const dy=drag.y-e.clientY; if (Math.abs(dy)>4) drag.moved=true;
+    if (drag.moved && !propsMin) box.style.setProperty('--sheet-h', clamp(drag.h+dy, 90, $('right').clientHeight*.9)+'px');
+  });
+  box.addEventListener('pointerup', ()=>{ if (drag && !drag.moved) $('p-min')?.click(); drag=null; });
+})();
+/* etichette sopra i campi: ogni etichetta va con il campo che la segue in un riquadro .fld, su due colonne.
+   Gli elementi si spostano senza ricrearli, così id, ascoltatori e fuoco restano quelli di prima.
+   Su tutta la riga: tavolozze dei colori, testi lunghi, funzioni e menu con voci lunghe. */
+const FLD_WIDE = new Set(['ap-expr','ax-title','um-geom','cd-lab','cd-head']);
+function layoutFields(box){
+  box.querySelectorAll('.pr').forEach(pr=>{
+    const kids=[...pr.children];
+    for (let k=0;k<kids.length;k++){
+      const el=kids[k], nx=kids[k+1];
+      if (el.tagName==='LABEL' && nx && nx.tagName!=='LABEL'){
+        const f=document.createElement('div'); f.className='fld';
+        if (nx.type==='checkbox') f.classList.add('chk');
+        else if (el.classList.contains('full') || nx.matches('.sw,textarea,.shiftv') || FLD_WIDE.has(nx.id) || /^um-g\d/.test(nx.id)) f.classList.add('wide');
+        pr.insertBefore(f, el); f.append(el, nx); k++;
+      } else if (el.tagName!=='LABEL') el.classList.add('wide');
+    }
+  });
 }
 function wireProps(si, st, items){
   const box=$('props');
@@ -133,7 +164,7 @@ function wireProps(si, st, items){
   if (st.cd) cdWireProps(si, st, items);
   if (st.cz) czWireProps(si, st);
   $('p-del').onclick=deleteSel; $('p-dup').onclick=duplicateSel;
-  $('p-code').onclick=()=>{ ed.focus(); ed.setSelectionRange(st.start, st.end); revealStmt(); };
+  $('p-code').onclick=()=>{ setCode(true); ed.focus(); ed.setSelectionRange(st.start, st.end); revealStmt(); };
 }
 
 /* ---------- modale ---------- */

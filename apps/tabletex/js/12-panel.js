@@ -203,6 +203,7 @@ function openHelp(){
     <tr><td>Invio · F2 · doppio clic</td><td>Modifica la cella; scrivere un carattere la sostituisce</td></tr>
     <tr><td>Invio · Tab · Esc</td><td>(durante la modifica) conferma e scende · conferma e va a destra · annulla</td></tr>
     <tr><td>Tab nell'ultima cella</td><td>Aggiunge una riga</td></tr>
+    <tr><td>Esc poi Tab</td><td>Esce dalla griglia</td></tr>
     <tr><td>Canc · Backspace</td><td>Svuota le celle selezionate</td></tr>
     <tr><td>Ctrl+C · Ctrl+X · Ctrl+V</td><td>Copia, taglia, incolla celle; incolla anche da Excel, LibreOffice, Google Fogli e righe LaTeX</td></tr>
     <tr><td>Ctrl+Invio · Ctrl+Maiusc+Su</td><td>Riga sotto · riga sopra</td></tr>
@@ -213,6 +214,7 @@ function openHelp(){
     <tr><td>Ctrl+E · doppio clic su una formula</td><td>Modifica la formula della cella</td></tr>
     <tr><td colspan="2"><small>Nel codice</small></td></tr>
     <tr><td>\\ + lettere</td><td>Suggerimenti dei comandi (Tab o Invio per completare)</td></tr>
+    <tr><td>Tab · Esc poi Tab</td><td>Rientra di due spazi · esce dal codice</td></tr>
     <tr><td>Clic nel codice</td><td>Seleziona la cella corrispondente nella griglia</td></tr>
     <tr><td>Clic su un messaggio</td><td>Porta all'errore nel sorgente</td></tr></table>`);
 }

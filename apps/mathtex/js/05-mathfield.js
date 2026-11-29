@@ -35,6 +35,10 @@ const MF = (()=>{
     f.styleBias = 'none';            /* dopo \mathrm{d} la x resta corsiva: niente stile ereditato */
   }
   configure(mf);
+  /* telefono e tablet: MathLive mette inputmode="none" sul suo ricevitore dei tasti e conta sulla propria tastiera
+     virtuale, che qui è spenta (simboli e strutture sono nella barra multifunzione). Con "text" al tocco si apre
+     la tastiera del dispositivo per lettere e numeri; sul computer non cambia nulla */
+  try { mf.shadowRoot.querySelector('.ML__keyboard-sink').setAttribute('inputmode', 'text'); } catch(e){}
   /* campo nascosto usato solo per analizzare testi: serve alla verifica della riscrittura minima */
   const box = document.createElement('div'); box.style.cssText='position:fixed;left:-10000px;top:0;width:800px;visibility:hidden';
   const nf = new MathfieldElement(); configure(nf); box.appendChild(nf); document.body.appendChild(box);

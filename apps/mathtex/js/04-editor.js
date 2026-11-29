@@ -122,6 +122,15 @@ function acAccept(k){
 }
 $('ac').addEventListener('pointerdown', e=>{ const d=e.target.closest('[data-k]'); if(d){ e.preventDefault(); acAccept(+d.dataset.k); } });
 ed.addEventListener('blur', ()=>setTimeout(()=>$('ac').hidden=true,150));
+/* Esc e poi Tab esce dal codice: qui Tab inserisce due spazi, così da tastiera si può sempre lasciare il campo
+   (Maiusc+Tab torna indietro). Il tasto Esc che chiude i suggerimenti non conta. */
+let edTabOut=false;
+ed.addEventListener('keydown', e=>{
+  if (['Shift','Control','Alt','Meta'].includes(e.key)) return;
+  if (e.key==='Tab' && edTabOut){ edTabOut=false; e.stopImmediatePropagation(); return; }
+  edTabOut = e.key==='Escape' && $('ac').hidden;
+});
+ed.addEventListener('blur', ()=>{ edTabOut=false; });
 ed.addEventListener('keydown', e=>{
   const box=$('ac');
   if (!box.hidden && acItems.length){
