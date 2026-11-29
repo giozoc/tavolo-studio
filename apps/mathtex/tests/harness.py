@@ -1,5 +1,5 @@
 """Avvia Tavolo MathTeX in Chromium headless.
-Se la variabile LOCAL_LIBS punta a una cartella node_modules con mathlive e mathjax,
+Se la variabile LOCAL_LIBS punta a una cartella node_modules con mathlive, mathjax e @mathjax/mathjax-newcm-font,
 le richieste ai CDN vengono servite da lì (utile senza rete)."""
 import os, pathlib, asyncio
 from playwright.async_api import async_playwright
@@ -23,14 +23,18 @@ async def open_app(p, width=1440, height=900, color_scheme='light'):
                 f = ROOT.parent.parent / url[len('http://app/'):].split('?')[0]
         elif LIBS and 'cdn.jsdelivr.net/npm/' in url:
             rest = url.split('cdn.jsdelivr.net/npm/')[1].split('?')[0]
-            pkg, _, path = rest.partition('/')
-            f = pathlib.Path(LIBS) / pkg.split('@')[0] / path
+            # «pacchetto@versione/percorso», anche con l'ambito: «@mathjax/mathjax-newcm-font@4/…»
+            parts = rest.split('/')
+            n = 2 if rest.startswith('@') else 1
+            pkg = '/'.join(parts[:n]); path = '/'.join(parts[n:])
+            name = pkg.rsplit('@', 1)[0] if '@' in pkg[1:] else pkg   # toglie la versione
+            f = pathlib.Path(LIBS) / name / path
         elif 'fonts.googleapis' in url or 'fonts.gstatic' in url:
             return await route.fulfill(status=200, body='', content_type='text/css')
         else:
             return await route.continue_()
         if f.is_file():
-            await route.fulfill(path=str(f), content_type=TYPES.get(f.suffix, 'application/octet-stream'))
+            await route.fulfill(path=str(f), content_type=TYPES.get(f.suffix, 'application/octet-stream'), headers={'Access-Control-Allow-Origin': '*'})   # come jsDelivr: serve agli script con integrity e crossorigin
         else:
             await route.fulfill(status=404, body='')
     await ctx.route('**/*', serve)

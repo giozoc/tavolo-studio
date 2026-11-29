@@ -42,6 +42,8 @@ Lo Studio (`index.html`, `css/studio.css`, `js/studio.js`) è una cornice legger
 ```text
 tavolo-studio/
 ├── index.html              # cornice con le schede e la pagina iniziale
+├── manifest.webmanifest    # per installare lo Studio come app (telefono e computer)
+├── icons/                  # icona in SVG e PNG
 ├── css/studio.css
 ├── js/studio.js            # schede, tema comune, ponte tra gli editor
 ├── apps/
@@ -50,8 +52,10 @@ tavolo-studio/
 │   └── tabletex/           # Tavolo TableTeX
 ├── tests/
 │   ├── harness.py          # avvio dello Studio in Chromium headless
+│   ├── requirements.txt    # playwright, pymupdf
 │   └── test_studio.py      # schede, tema, ponte delle formule
 ├── docs/studio.png
+├── .github/workflows/prove.yml   # prove automatiche su GitHub
 └── LICENSE
 ```
 
@@ -77,7 +81,7 @@ e apri il browser su `http://localhost:8000`. Serve un server statico qualsiasi.
 
 ## Prove automatiche
 
-Servono Python e Playwright (`pip install playwright pymupdf && playwright install chromium`):
+Servono Python e Playwright (`pip install -r tests/requirements.txt && playwright install chromium`). Su GitHub le prove partono da sole a ogni push (`.github/workflows/prove.yml`); quelle con `pdflatex` si avviano a mano dalla scheda Actions.
 
 ```bash
 cd tests && python test_studio.py           # cornice: schede, tema, ponte delle formule

@@ -1,2 +1,2 @@
-playwright>=1.40
-pymupdf>=1.23
+playwright>=1.63,<2
+pymupdf>=2.2,<3

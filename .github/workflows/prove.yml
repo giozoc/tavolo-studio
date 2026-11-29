@@ -1,0 +1,77 @@
+# Prove automatiche dello Studio e dei tre editor in Chromium headless.
+# Partono a ogni push e pull request; quelle con pdflatex, più lente, si avviano a mano
+# dalla scheda Actions («Run workflow»).
+name: Prove
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      pdflatex:
+        description: 'Esegui anche le prove con pdflatex (installa TeX Live, qualche minuto in più)'
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  interfaccia:
+    name: ${{ matrix.prova }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        prova:
+          - tests/test_studio.py
+          - apps/tikz/tests/test_ui.py
+          - apps/mathtex/tests/test_ui.py
+          - apps/mathtex/tests/test_menus.py
+          - apps/mathtex/tests/test_fuzz.py
+          - apps/tabletex/tests/test_ui.py
+          - apps/tabletex/tests/test_ponte.py
+          - apps/tabletex/tests/test_fuzz.py
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.13'
+          cache: pip
+          cache-dependency-path: tests/requirements.txt
+      - run: pip install -r tests/requirements.txt
+      - run: python -m playwright install --with-deps chromium
+      - name: Esegui
+        env:
+          PROVA: ${{ matrix.prova }}
+        run: |
+          cd "$(dirname "$PROVA")"
+          python "$(basename "$PROVA")"
+
+  pdflatex:
+    name: pdflatex ${{ matrix.editor }}
+    if: github.event_name == 'workflow_dispatch' && inputs.pdflatex
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        editor: [tikz, mathtex, tabletex]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.13'
+          cache: pip
+          cache-dependency-path: tests/requirements.txt
+      - run: pip install -r tests/requirements.txt
+      - run: python -m playwright install --with-deps chromium
+      - name: TeX Live
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends texlive-latex-extra texlive-science texlive-pictures texlive-fonts-recommended
+      - name: Esegui
+        run: |
+          cd apps/${{ matrix.editor }}/tests
+          python test_pdflatex.py

@@ -68,7 +68,8 @@ async def main():
         await pg.keyboard.press('d'); await reset_view(pg)
         check('tasto D apre il pannello tikz-cd', await pg.is_visible('#cdpal'))
         await pal_click(pg, 'cdpal', 'Oggetto'); await click_page(pg, 0, 0)
-        inl = await pg.query_selector('#inl')
+        try: inl = await pg.wait_for_selector('#inl', timeout=2000)   # compare dopo il clic, non sempre entro 120 ms
+        except Exception: inl = None
         if inl: await pg.keyboard.press('Enter')
         # (il pannello proprietà è una colonna accanto al foglio: si deseleziona con Esc perché non lo restringa)
         await pg.keyboard.press('Escape')

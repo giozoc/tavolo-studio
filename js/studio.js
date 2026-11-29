@@ -19,6 +19,14 @@
   function applyTheme(doc){
     const t=theme(); const r=doc.documentElement;
     if (t) r.setAttribute('data-theme', t); else r.removeAttribute('data-theme');
+    if (doc===document){
+      /* la barra del telefono segue il tema scelto a mano; senza scelta decidono le media query dei meta */
+      for (const m of doc.querySelectorAll('meta[name="theme-color"]')){
+        const light = m.getAttribute('media').includes('light');
+        if (t) m.setAttribute('content', t==='dark' ? '#101319' : '#e9ecf1');
+        else m.setAttribute('content', light ? '#e9ecf1' : '#101319');
+      }
+    }
   }
   $('s-theme').onclick=()=>{
     const t=theme();

@@ -95,7 +95,7 @@ const Formulas = (()=>{
   function update(){
     if (!F || F.fs[F.cur]===St.src) return;
     F.fs[F.cur] = St.src; persist();
-    clearTimeout(thumbT); thumbT=setTimeout(()=>{ thumb(F.cur); mark(); }, 350);
+    clearTimeout(thumbT); thumbT=setTimeout(()=>{ if (!F) return; thumb(F.cur); mark(); }, 350);   // il documento può essere stato chiuso nel frattempo
   }
   function render(){
     const box=$('flist'); box.hidden=!F; document.body.classList.toggle('hasdoc', !!F);

@@ -126,7 +126,7 @@ Funzioni, barre, area tra curve e scala logaritmica (pgfplots), diagramma a bloc
 
 - **Linguaggio**: JavaScript (ES2020), senza framework né dipendenze da installare
 - **Rendering**: SVG generato direttamente dal codice TikZ
-- **Testo matematico**: [MathJax 3](https://www.mathjax.org/) (caricato da CDN)
+- **Testo matematico**: [MathJax 4](https://www.mathjax.org/) (caricato da CDN)
 - **Interfaccia**: HTML e CSS, con temi chiaro e scuro; caratteri da Google Fonts
 - **Memoria locale**: `localStorage` per il codice, i file di dati e la disposizione
 - **Test**: Python con [Playwright](https://playwright.dev/python/) e [PyMuPDF](https://pymupdf.readthedocs.io/)
@@ -236,7 +236,7 @@ python3 tests/test_pdflatex.py   # confronto tra anteprima e PDF compilato
 python3 tests/test_pdflatex.py barre logaritmico   # solo alcuni esempi
 ```
 
-Servono `pdflatex` nel `PATH` e, per il confronto, PyMuPDF (in `requirements.txt`). I test servono i file del progetto direttamente al browser, senza avviare un server; MathJax arriva dal CDN, oppure da una copia locale indicando con `LOCAL_LIBS` una cartella `node_modules` che contiene `mathjax` (utile senza rete).
+Servono `pdflatex` nel `PATH` e, per il confronto, PyMuPDF (in `requirements.txt`). I test servono i file del progetto direttamente al browser, senza avviare un server; MathJax arriva dal CDN, oppure da una copia locale indicando con `LOCAL_LIBS` una cartella `node_modules` che contiene `mathjax` e `@mathjax/mathjax-newcm-font` (utile senza rete).
 
 `test_pdflatex.py` compila ogni esempio di `esempi/` con pdflatex, rasterizza il PDF e l'SVG esportato dall'editor alla stessa scala e misura quanto i tratti dei due disegni coincidono (e quanto differiscono le dimensioni). I punteggi di riferimento stanno in `tests/baseline.json`: se una modifica peggiora un esempio la prova fallisce, e in `tests/out/` resta l'immagine sovrapposta (PDF in blu, anteprima in rosso). Dopo un miglioramento voluto, `python3 tests/test_pdflatex.py --update` aggiorna il riferimento. Gli esempi che non compilano (per esempio quelli UML senza `tikz-uml.sty`) vengono saltati.
 

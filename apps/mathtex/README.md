@@ -94,7 +94,7 @@ L'editor non si ferma alla singola formula. Aprendo una tesi o un articolo, **tu
 ## Stack Tecnologico
 
 - **Linguaggio**: JavaScript (ES2020), senza framework né passaggi di compilazione, come Tavolo TikZ
-- **Formula modificabile**: [MathLive](https://cortexjs.io/mathlive/) 0.111.1 (licenza MIT, caricato da CDN)
+- **Formula modificabile**: [MathLive](https://cortexjs.io/mathlive/) 0.111.4 (licenza MIT, caricato da CDN)
 - **Anteprima e verifica LaTeX**: [MathJax](https://www.mathjax.org/) 3.2.2 (caricato da CDN)
 - **Interfaccia**: HTML e CSS ripresi da Tavolo TikZ, con temi chiaro e scuro
 - **Pubblicazione**: sito statico, adatto a GitHub Pages
@@ -230,7 +230,7 @@ python readme_shot.py ../docs/anteprima.png
 
 Ultimo risultato: 58/58 scenari superati; 420 voci di menu valide; su circa 1400 modifiche casuali il 98% riscrive solo il tratto cambiato (in media il 3,2% del testo), con zero incoerenze tra codice e formula e zero sorgenti resi non validi; 446 formule su 446 compilano con pdfLaTeX.
 
-Le prove premono «seleziona tutto» con `ControlOrMeta+a`, che su macOS diventa Cmd+A: in MathLive, Ctrl+A su Mac porta il cursore a inizio riga. Senza rete, la variabile `LOCAL_LIBS` può puntare a una cartella `node_modules` con `mathlive` e `mathjax`.
+Le prove premono «seleziona tutto» con `ControlOrMeta+a`, che su macOS diventa Cmd+A: in MathLive, Ctrl+A su Mac porta il cursore a inizio riga. Senza rete, la variabile `LOCAL_LIBS` può puntare a una cartella `node_modules` con `mathlive`, `mathjax` e `@mathjax/mathjax-newcm-font` (i font che MathJax 4 carica quando servono).
 
 ---
 

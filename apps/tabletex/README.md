@@ -109,7 +109,7 @@ Aprendo una tesi o un articolo, **tutte le tabelle compaiono in una lista latera
 
 - **Linguaggio**: JavaScript (ES2020), senza framework né passaggi di compilazione, come Tavolo TikZ e Tavolo MathTeX
 - **Analisi delle tabelle**: scritta per questo progetto (`js/02-scan.js`), senza dipendenze
-- **Formule nelle celle**: [MathJax](https://www.mathjax.org/) 3.2.2 per la resa, [MathLive](https://cortexjs.io/mathlive/) 0.111.1 per la modifica (licenza MIT, caricati da CDN; MathLive si usa solo quando si apre una formula)
+- **Formule nelle celle**: [MathJax](https://www.mathjax.org/) 4.1.3 per la resa, [MathLive](https://cortexjs.io/mathlive/) 0.111.4 per la modifica (licenza MIT, caricati da CDN; MathLive si usa solo quando si apre una formula)
 - **Interfaccia**: HTML e CSS ripresi da Tavolo MathTeX, con temi chiaro e scuro
 - **Pubblicazione**: sito statico, adatto a GitHub Pages
 
@@ -252,7 +252,7 @@ python readme_shot.py ../docs/anteprima.png
 
 Ultimo risultato: 94/94 scenari superati; su 4339 operazioni casuali (150 passi, 6 semi) il 100% riscrive solo il tratto cambiato (in media il 3,8% del sorgente: trasporre e ordinare toccano tratti più lunghi), con zero modifiche rifiutate, zero caratteri alterati fuori dal tratto, zero commenti persi (anche unendo e dividendo celle) e zero sorgenti resi non validi. pdfLaTeX: delle 847 tabelle raccolte sono state compilate le 409 che non chiedono `colortbl`, `multirow`, `makecell`, `tabularray` o `nicematrix`, assenti nella distribuzione MiKTeX della prova: 409 su 409; le altre (colori, celle unite in verticale, `tblr`, `NiceTabular`) vanno verificate con una distribuzione completa. La prova del ponte con Tavolo MathTeX non è stata ripetuta.
 
-Senza rete, la variabile `LOCAL_LIBS` può puntare a una cartella `node_modules` con `mathjax` e `mathlive`.
+Senza rete, la variabile `LOCAL_LIBS` può puntare a una cartella `node_modules` con `mathjax`, `@mathjax/mathjax-newcm-font` e `mathlive`.
 
 ---
 

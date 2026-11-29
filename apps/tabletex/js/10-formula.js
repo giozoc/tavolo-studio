@@ -27,7 +27,7 @@ const Formula = (()=>{
   function ensureMF(){
     if (mf) return true;
     if (!window.MathfieldElement){ return false; }
-    MathfieldElement.fontsDirectory='https://cdn.jsdelivr.net/npm/mathlive@0.111.1/fonts'; MathfieldElement.soundsDirectory=null;
+    MathfieldElement.fontsDirectory='https://cdn.jsdelivr.net/npm/mathlive@0.111.4/fonts'; MathfieldElement.soundsDirectory=null;
     mf=new MathfieldElement(); mf.className='mf';
     mf.mathVirtualKeyboardPolicy='manual'; mf.smartFence=false; mf.smartMode=false; mf.popoverPolicy='off'; mf.letterShapeStyle='tex';
     $('fp-mfbox').appendChild(mf);

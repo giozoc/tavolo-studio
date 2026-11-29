@@ -52,6 +52,10 @@ async () => {
 }
 """
 def compile_doc(doc, d):
+    # un .aux rimasto dalla compilazione precedente (per esempio con nicematrix) farebbe fallire questa
+    for ext in ('aux', 'out', 'toc'):
+        try: os.remove(os.path.join(d, 't.'+ext))
+        except FileNotFoundError: pass
     with open(os.path.join(d,'t.tex'),'w') as f: f.write(doc)
     r = subprocess.run(['pdflatex','-interaction=nonstopmode','-halt-on-error','t.tex'], cwd=d, capture_output=True, text=True, errors='replace', timeout=300)
     return r.returncode==0, r.stdout

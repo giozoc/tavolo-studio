@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- Tavolo Studio: le due ante, il codice a sinistra e la figura a destra -->
+  <rect width="512" height="512" fill="#2453c4"/>
+  <rect x="120" y="148" width="272" height="216" rx="22" fill="#fff"/>
+  <path d="M256 148v216" stroke="#2453c4" stroke-width="10"/>
+  <g stroke="#2453c4" stroke-width="12" stroke-linecap="round" opacity=".55">
+    <path d="M150 196h72M150 232h50M168 268h56M150 304h40"/>
+  </g>
+  <path d="M282 324l32-62 24 34 30-82" fill="none" stroke="#e2600b" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
