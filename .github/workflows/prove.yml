@@ -1,4 +1,4 @@
-# Prove automatiche dello Studio e dei tre editor in Chromium headless.
+# Prove automatiche dello Studio e dei quattro editor in Chromium headless.
 # Partono a ogni push e pull request; quelle con pdflatex, più lente, si avviano a mano
 # dalla scheda Actions («Run workflow»).
 name: Prove
@@ -33,6 +33,10 @@ jobs:
           - apps/tabletex/tests/test_ui.py
           - apps/tabletex/tests/test_ponte.py
           - apps/tabletex/tests/test_fuzz.py
+          - apps/beamer/tests/test_ui.py
+          - apps/beamer/tests/test_scan.py
+          - apps/beamer/tests/test_ponte.py
+          - apps/beamer/tests/test_fuzz.py
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
@@ -57,7 +61,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        editor: [tikz, mathtex, tabletex]
+        editor: [tikz, mathtex, tabletex, beamer]
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
@@ -70,7 +74,9 @@ jobs:
       - name: TeX Live
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends texlive-latex-extra texlive-science texlive-pictures texlive-fonts-recommended
+          # beamer è in texlive-latex-recommended; Metropolis e tcolorbox in texlive-latex-extra; babel italiano in
+          # texlive-lang-italian; cm-super per i caratteri T1; poppler-utils per leggere il testo dei PDF (pdftotext)
+          sudo apt-get install -y --no-install-recommends texlive-latex-recommended texlive-latex-extra texlive-science texlive-pictures texlive-fonts-recommended texlive-lang-italian cm-super poppler-utils
       - name: Esegui
         run: |
           cd apps/${{ matrix.editor }}/tests

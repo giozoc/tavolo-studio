@@ -1,5 +1,5 @@
 /* ============ TAVOLO STUDIO: la cornice con le schede degli editor ============
-   Stessi colori e caratteri dei tre editor (vedi apps/*/css/style.css) */
+   Stessi colori e caratteri dei quattro editor (vedi apps/*/css/style.css) */
 *,*::before,*::after{box-sizing:border-box}
 [hidden]{display:none!important}
 :root{
@@ -56,7 +56,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 #home h1{margin:0 0 10px;font-family:var(--f-disp);font-style:italic;font-weight:600;font-size:38px}
 #home h1 b{font-family:var(--f-code);font-style:normal;font-size:24px;color:var(--accent);margin-left:4px}
 .lead{max-width:640px;margin:0 0 30px;text-align:center;color:var(--muted);font-size:15px}
-.cards{position:relative;isolation:isolate;display:grid;grid-template-columns:repeat(3,minmax(0,280px));gap:16px;width:100%;justify-content:center}
+.cards{position:relative;isolation:isolate;display:grid;grid-template-columns:repeat(4,minmax(0,270px));gap:16px;width:100%;justify-content:center}
 /* dietro le schede, qualcosa che il vetro possa sfocare: griglia dei fogli, due curve e qualche simbolo */
 .deco{position:absolute;z-index:-1;top:-24px;left:50%;width:min(1100px,100vw);height:calc(100% + 48px);transform:translateX(-50%);pointer-events:none;color:var(--ink);
   -webkit-mask-image:radial-gradient(closest-side,#000 62%,transparent);mask-image:radial-gradient(closest-side,#000 62%,transparent)}
@@ -72,8 +72,9 @@ button{font:inherit;color:inherit;cursor:pointer}
 .ct{font-family:var(--f-disp);font-style:italic;font-size:18px}
 .ct b{font-family:var(--f-code);font-style:normal;font-size:13px;color:var(--accent);margin-left:2px}
 .cd{color:var(--muted-g);font-size:13px}
-.small{margin-top:28px;padding:7px 16px;border-radius:999px;color:var(--muted-g);font-size:12.5px;text-align:center;max-width:640px}
+.small{margin-top:28px;padding:7px 16px;border-radius:999px;color:var(--muted-g);font-size:12.5px;text-align:center;max-width:760px}
 
+@media (max-width:1180px){ .cards{grid-template-columns:repeat(2,minmax(0,300px))} }
 @media (max-width:760px){
   .cards{grid-template-columns:minmax(0,1fr)}
   #bar{gap:6px}
@@ -81,4 +82,11 @@ button{font:inherit;color:inherit;cursor:pointer}
   .tab{padding:4px 7px;font-size:13px}
   .tab svg{display:none}
   #home{padding:28px 16px}
+}
+/* telefono stretto: le quattro schede devono entrare accanto al nome */
+@media (max-width:480px){
+  #bar{gap:4px}
+  .brand{font-size:14px;padding:2px}
+  .brand b{font-size:11px}
+  .tab{padding:4px 6px;font-size:12px;gap:4px}
 }

@@ -1,13 +1,17 @@
-/* ============ PONTE CON TAVOLO TABLETEX E TAVOLO TIKZ ============
-   Quando Tavolo TableTeX apre una formula di una cella, o Tavolo TikZ quella di un nodo («Apri in Tavolo MathTeX»),
-   l'indirizzo porta la formula nel frammento: #tabletex=<base64 di {id, tex, origin, where}> (#tikz=… da TikZ).
+/* ============ PONTE CON TAVOLO TABLETEX, TAVOLO TIKZ E TAVOLO BEAMER ============
+   Quando Tavolo TableTeX apre una formula di una cella, Tavolo TikZ quella di un nodo o Tavolo Beamer una formula di una
+   slide («Apri in Tavolo MathTeX»), l'indirizzo porta la formula nel frammento: #tabletex=<base64 di {id, tex, origin,
+   where}> (#tikz=… da TikZ, #beamer=… da Beamer, con in più mode: inline, display o env).
+   A TableTeX e TikZ le modifiche tornano come tavolo:formula, a Beamer come tavolo:snippet {id, kind:'formula', tex}.
    La formula entra nell'editor come un sorgente qualsiasi e ogni modifica torna alla tabella o alla figura con
    postMessage, solo verso l'origine che l'ha aperta. L'altra app è la finestra che ha aperto questa (window.opener)
    oppure, dentro Tavolo Studio, la pagina che contiene questa scheda (window.parent), che inoltra i messaggi.
    Senza quel frammento il file non fa nulla. Il lavoro già salvato in Tavolo MathTeX (formula e documento) non viene toccato. */
 (()=>{
-  const m=/[#&](tabletex|tikz)=([^&]+)/.exec(location.hash); if (!m) return;
-  const from = m[1]==='tikz' ? {app:'Tavolo TikZ', what:'del', of:'in', back:'nella figura'} : {app:'Tavolo TableTeX', what:'della cella', of:'di', back:'nella tabella'};
+  const m=/[#&](tabletex|tikz|beamer)=([^&]+)/.exec(location.hash); if (!m) return;
+  const from = m[1]==='tikz' ? {app:'Tavolo TikZ', what:'del', of:'in', back:'nella figura'}
+    : m[1]==='beamer' ? {app:'Tavolo Beamer', what:'del frame', of:'in', back:'nella slide'}
+    : {app:'Tavolo TableTeX', what:'della cella', of:'di', back:'nella tabella'};
   const peer = window.opener || (window.parent!==window ? window.parent : null);
   const inStudio = !window.opener;
   let d=null;
@@ -23,15 +27,21 @@
   St.lastPane='mf';
   setSource(d.tex, {record:false}); updateUndoBtns();
 
-  /* formula da rimandare: senza delimitatori esterni e senza commenti, che in una cella o in un nodo romperebbero la riga */
+  /* formula da rimandare: senza delimitatori esterni e senza commenti, che in una cella, in un nodo o in una formula
+     in linea della slide romperebbero la riga. Da Beamer una formula in display torna com'è (a capo e commenti
+     compresi), un ambiente come align torna intero. */
   const body = () => {
     const doc=parseDoc(St.src);
-    return St.src.slice(doc.bs, doc.be).replace(/(^|[^\\])%[^\n]*/g, '$1').replace(/\s*\n\s*/g, ' ').trim();
+    const inner=St.src.slice(doc.bs, doc.be);
+    if (m[1]==='beamer' && d.mode==='env') return St.src.trim();
+    if (m[1]==='beamer' && d.mode==='display') return inner.trim();
+    return inner.replace(/(^|[^\\])%[^\n]*/g, '$1').replace(/\s*\n\s*/g, ' ').trim();
   };
-  let last=d.tex.trim();
+  let last=body();
   const send = () => {
     const tex=body(); if (tex===last) return; last=tex;
-    try { peer.postMessage({type:'tavolo:formula', id:d.id, tex}, d.origin); } catch(e){}
+    const msg = m[1]==='beamer' ? {type:'tavolo:snippet', id:d.id, kind:'formula', tex} : {type:'tavolo:formula', id:d.id, tex};
+    try { peer.postMessage(msg, d.origin); } catch(e){}
   };
   setInterval(send, 350);
 
@@ -44,7 +54,7 @@
   $('pt-done').onclick=()=>{
     send();
     if (inStudio) peer.postMessage({type:'studio:done', id:d.id, app:m[1]}, d.origin);
-    else window.close();
+    else { try { peer.postMessage({type:'tavolo:done', id:d.id}, d.origin); } catch(e){} window.close(); }
   };
   window.addEventListener('pagehide', ()=>{
     send();

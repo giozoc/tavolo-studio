@@ -1,4 +1,4 @@
-"""Scenari della cornice di Tavolo Studio: schede, pagina iniziale, tema comune e ponte delle formule
+"""Scenari della cornice di Tavolo Studio: le quattro schede, pagina iniziale, tema comune e ponte delle formule
 tra TableTeX e MathTeX dentro lo Studio. I test di ciascun editor sono in apps/<nome>/tests/."""
 import asyncio, sys
 from playwright.async_api import async_playwright
@@ -10,14 +10,33 @@ def check(name, ok, detail=''):
 
 TAB = '\\begin{tabular}{ll}\n  Energia & $E=mc^2$ \\\\ % Einstein\n\\end{tabular}'
 
+def versions():
+    """tutti gli script e i fogli di stile locali portano la stessa versione (?v=…), anche quella della cornice:
+    così il browser non mescola file nuovi e vecchi dalla cache"""
+    import re, pathlib
+    root = pathlib.Path(__file__).resolve().parent.parent
+    found, missing = set(), []
+    for f in ['index.html','apps/tikz/index.html','apps/mathtex/index.html','apps/tabletex/index.html','apps/beamer/index.html','apps/beamer/tikz.html']:
+        for m in re.finditer(r'(?:src|href)="((?!https?:|//|data:)[^"#]+\.(?:js|css)(\?[^"]*)?)"', (root/f).read_text()):
+            v = re.search(r'\?v=([^"&]+)', m.group(1))
+            if v: found.add(v.group(1))
+            else: missing.append(f+': '+m.group(1))
+    js = (root/'js'/'studio.js').read_text(); jv = re.search(r"const V = '([^']+)'", js)
+    if jv: found.add(jv.group(1))
+    return found, missing
+
 async def main():
+    vs, miss = versions()
+    check('script e fogli di stile locali hanno tutti la stessa versione (?v=…)', len(vs)==1 and not miss, [vs, miss[:5]])
     async with async_playwright() as p:
         b, pg, errors = await open_studio(p)
         await pg.wait_for_timeout(300)
         check('al primo avvio si vede la pagina iniziale', await pg.is_visible('#home') and not await pg.evaluate('Object.keys(TavoloStudio.frames).length'))
+        cards = await pg.evaluate("[...document.querySelectorAll('.card')].map(c=>c.dataset.app)")
+        check('la pagina iniziale ha le quattro schede', cards==['tikz','mathtex','tabletex','beamer'], cards)
 
-        # le tre schede
-        for app in ['tikz', 'mathtex', 'tabletex']:
+        # le quattro schede
+        for app in ['tikz', 'mathtex', 'tabletex', 'beamer']:
             await pg.click(f'.tab[data-app="{app}"]')
             fr = await frame(pg, app)
             check(f'{app}: l\'editor si carica nella sua scheda', await fr.evaluate('!!document.getElementById("ed")'))
@@ -29,14 +48,25 @@ async def main():
         # tema comune
         await pg.click('#s-theme'); await pg.wait_for_timeout(100)
         th = await pg.evaluate('[document.documentElement.dataset.theme, ...Object.values(TavoloStudio.frames).map(f=>f.contentDocument.documentElement.dataset.theme)]')
-        check('il tema scuro vale per lo Studio e per i tre editor', th==['dark']*4, th)
-        keys = await pg.evaluate("['tz-theme','tl-theme','tt-theme'].map(k=>localStorage.getItem(k))")
-        check('il tema è salvato anche per gli editor', keys==['dark']*3, keys)
+        check('il tema scuro vale per lo Studio e per i quattro editor', th==['dark']*5, th)
+        keys = await pg.evaluate("['tz-theme','tl-theme','tt-theme','bm-theme'].map(k=>localStorage.getItem(k))")
+        check('il tema è salvato anche per gli editor', keys==['dark']*4, keys)
+        # Beamer: il vetro sui comandi in tutti e due i temi, mai sulla slide
+        GLASS = '''(()=>{ const d=TavoloStudio.frames.beamer.contentDocument, w=d.defaultView;
+          const bf=el=>{ const c=w.getComputedStyle(el); return c.backdropFilter||c.webkitBackdropFilter||'none'; };
+          const ids=['frames','left','status','zoomctl'];
+          return {glass: ids.every(id=>bf(d.getElementById(id)).includes('blur')) && [...d.querySelectorAll('#top .grp')].every(g=>bf(g).includes('blur')),
+                  slide: bf(d.getElementById('slide'))==='none' && w.getComputedStyle(d.getElementById('slide')).backgroundColor==='rgb(255, 255, 255)'}; })()'''
+        g = await pg.evaluate(GLASS)
+        check('beamer: tema scuro, vetro sui pannelli e slide su fondo pieno', g=={'glass':True,'slide':True}, g)
         await pg.click('#s-theme'); await pg.wait_for_timeout(100)
+        g = await pg.evaluate(GLASS)
+        check('beamer: tema chiaro, vetro sui pannelli e slide su fondo pieno', g=={'glass':True,'slide':True}, g)
 
         # ponte delle formule: TableTeX → MathTeX nella sua scheda → TableTeX
         mt = await frame(pg, 'mathtex')
         await mt.evaluate("setSource('a^2+b^2=c^2')"); await pg.wait_for_timeout(300)
+        await pg.click('.tab[data-app="tabletex"]')
         tt = await frame(pg, 'tabletex')
         await tt.evaluate('t=>{ Docs.close(false); St.ti=0; setSource(t); }', TAB)
         await tt.click('#grid td[data-r="0"][data-c="1"]'); await pg.keyboard.press('Control+e'); await pg.wait_for_timeout(200)

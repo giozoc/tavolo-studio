@@ -1,0 +1,70 @@
+\documentclass[aspectratio=169,italian]{beamer}
+\usetheme{Madrid}
+\usepackage[T1]{fontenc}
+\usepackage{babel}
+\usepackage{amsmath}
+
+\title{Blocchi colorati}
+\subtitle{Definizioni, teoremi, esempi e dimostrazioni}
+\author{Tavolo Beamer}
+\date{\today}
+
+\setbeamertemplate{blocks}[rounded][shadow=true]
+% Tavolo Beamer: blocchi colorati
+\colorlet{defcolor}{blue}
+\newenvironment<>{defblock}[1][]{%
+  \setbeamercolor{block title}{bg=defcolor!70!black,fg=white}%
+  \setbeamercolor{block body}{bg=defcolor!8}%
+  \begin{definition}#2[#1]}{\end{definition}}
+\colorlet{thmcolor}{red!80!black}
+\newenvironment<>{thmblock}[1][]{%
+  \setbeamercolor{block title}{bg=thmcolor!70!black,fg=white}%
+  \setbeamercolor{block body}{bg=thmcolor!8}%
+  \begin{theorem}#2[#1]}{\end{theorem}}
+\colorlet{excolor}{green!50!black}
+\newenvironment<>{exblock}[1][]{%
+  \setbeamercolor{block title}{bg=excolor!70!black,fg=white}%
+  \setbeamercolor{block body}{bg=excolor!8}%
+  \begin{example}#2[#1]}{\end{example}}
+\colorlet{proofcolor}{gray}
+\newenvironment<>{proofblock}[1][\proofname]{%
+  \setbeamercolor{block title}{bg=proofcolor!70!black,fg=white}%
+  \setbeamercolor{block body}{bg=proofcolor!8}%
+  \begin{proof}#2[#1]}{\end{proof}}
+\newtheorem{osservazione}{Osservazione}
+
+\begin{document}
+
+\begin{frame}
+  \titlepage
+\end{frame}
+
+\begin{frame}{Il teorema di Pitagora}
+  \begin{defblock}[Triangolo rettangolo]
+    Un triangolo con un angolo retto. I lati che lo formano sono i \emph{cateti}, il terzo è l'\emph{ipotenusa}.
+  \end{defblock}
+  \begin{thmblock}<2->[Pitagora]
+    In un triangolo rettangolo di cateti $a$, $b$ e ipotenusa $c$:
+    \[ a^2 + b^2 = c^2 \]
+  \end{thmblock}
+\end{frame}
+
+\begin{frame}{Esempio e dimostrazione}
+  \begin{exblock}
+    Con $a = 3$ e $b = 4$ si ha $c = \sqrt{9 + 16} = 5$.
+  \end{exblock}
+  \begin{proofblock}
+    Si confrontano le aree di due quadrati di lato $a + b$.
+  \end{proofblock}
+  {% Tavolo Beamer: colore solo per questo blocco
+  \colorlet{defcolor}{orange}
+  \begin{defblock}[Terna pitagorica]
+    Tre interi positivi $a$, $b$, $c$ con $a^2 + b^2 = c^2$.
+  \end{defblock}
+  }
+  \begin{osservazione}
+    Ogni multiplo di una terna pitagorica è ancora una terna pitagorica.
+  \end{osservazione}
+\end{frame}
+
+\end{document}

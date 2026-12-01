@@ -1,15 +1,18 @@
 /* ============ TAVOLO STUDIO: schede, tema comune e ponte tra gli editor ============
    Ogni editor resta un'applicazione a sé in apps/<nome>/ e gira nel suo iframe, della stessa origine dello Studio:
-   così i nomi globali dei tre non si scontrano e ciascuno conserva il proprio salvataggio (tz-, tl-, tt- in localStorage).
-   Lo Studio aggiunge la barra delle schede, un solo tema per tutti e l'inoltro dei messaggi del ponte delle formule
-   (TableTeX → MathTeX → TableTeX), che fuori dallo Studio passa da una finestra all'altra. */
+   così i nomi globali dei quattro non si scontrano e ciascuno conserva il proprio salvataggio (tz-, tl-, tt-, bm- in localStorage).
+   Lo Studio aggiunge la barra delle schede, un solo tema per tutti e l'inoltro dei messaggi del ponte tra gli editor
+   (TableTeX → MathTeX, Beamer → TikZ, MathTeX e TableTeX), che fuori dallo Studio passa da una finestra all'altra. */
 (()=>{
   const $ = id => document.getElementById(id);
   const store = { get(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }, set(k,v){ try{ localStorage.setItem(k,v); }catch(e){} } };
+  /* versione dei file: cambia a ogni rilascio, così il browser non usa script vecchi dalla cache (vedi README) */
+  const V = '2026-12-01';
   const APPS = {
-    tikz:     {name:'TikZ',     src:'apps/tikz/index.html',     theme:'tz-theme'},
-    mathtex:  {name:'MathTeX',  src:'apps/mathtex/index.html',  theme:'tl-theme'},
-    tabletex: {name:'TableTeX', src:'apps/tabletex/index.html', theme:'tt-theme'},
+    tikz:     {name:'TikZ',     src:'apps/tikz/index.html?v='+V,     theme:'tz-theme'},
+    mathtex:  {name:'MathTeX',  src:'apps/mathtex/index.html?v='+V,  theme:'tl-theme'},
+    tabletex: {name:'TableTeX', src:'apps/tabletex/index.html?v='+V, theme:'tt-theme'},
+    beamer:   {name:'Beamer',   src:'apps/beamer/index.html?v='+V,   theme:'bm-theme'},
   };
   const frames = {};   /* gli iframe nascosti restano disposti (visibility): gli editor misurano lo spazio all'avvio */
   let cur = null;
@@ -44,7 +47,7 @@
     const old=frames[app]; if (old) old.remove();
     const f=document.createElement('iframe');
     f.title='Tavolo '+APPS[app].name; f.dataset.app=app;
-    f.allow='clipboard-read; clipboard-write';
+    f.allow='clipboard-read; clipboard-write; fullscreen';   /* fullscreen: «Presenta» di Tavolo Beamer */
     f.addEventListener('load', ()=>{
       try {
         const d=f.contentDocument;
@@ -83,30 +86,57 @@
   });
   window.addEventListener('hashchange', ()=>show(location.hash.slice(1), {push:false}));
 
-  /* ---------- ponte delle formule ----------
-     TableTeX chiede di aprire una formula (studio:open): MathTeX si ricarica con la formula nel frammento.
-     Le modifiche che MathTeX rimanda (tavolo:formula) vanno a TableTeX; «Fatto» (studio:done) torna alla tabella
-     e riapre MathTeX com'era, con il lavoro salvato prima. Si accettano solo messaggi dei propri iframe. */
+  /* ---------- ponte tra gli editor ----------
+     Un editor chiede di aprire un oggetto in un altro (studio:open, con l'oggetto nel frammento #<da>=<base64 di
+     {id, tex, …}>): lo Studio ricarica la scheda di destinazione con quel frammento e ricorda il ponte (id → chi l'ha
+     aperto). Le modifiche che tornano (tavolo:snippet; tavolo:formula di MathTeX per TableTeX) vanno solo all'editor
+     che ha aperto quel ponte; «Fatto» (studio:done) riporta alla sua scheda, gli manda tavolo:done e riapre l'altro
+     editor com'era, con il lavoro salvato prima. Possono esserci due ponti aperti alla volta (Beamer → TableTeX →
+     MathTeX). Si accettano solo messaggi della propria origine che vengono dai propri iframe. */
+  const ROUTES = {tabletex:['mathtex'], tikz:['mathtex'], beamer:['tikz','mathtex','tabletex']};
+  const bridges = new Map();   /* id → {from, to} */
   const fromFrame = src => Object.keys(frames).find(k=>frames[k].contentWindow===src);
+  const tab = app => document.querySelector(`.tab[data-app="${app}"]`);
+  function idOf(hash, from){
+    const m=new RegExp('^#'+from+'=([^&]+)').exec(hash||''); if (!m) return null;
+    try { const d=JSON.parse(decodeURIComponent(escape(atob(decodeURIComponent(m[1]))))); return d && d.id!=null ? String(d.id) : null; } catch(e){ return null; }
+  }
+  function mark(app){
+    const t=tab(app); if (!t) return;
+    const by=[...bridges.values()].filter(b=>b.to===app).map(b=>APPS[b.from].name);
+    t.classList.toggle('ponte', by.length>0);
+    const dot=t.querySelector('.dot'); if (dot) dot.title = by.length ? 'Sta lavorando per Tavolo '+by.join(' e ') : '';
+  }
+  function post(app, msg){ const f=frames[app]; if (f) f.contentWindow.postMessage(msg, location.origin); }
   window.addEventListener('message', e=>{
     if (e.origin!==location.origin) return;
-    const d=e.data, from=fromFrame(e.source); if (!d || !from) return;
-    if (d.type==='studio:open' && from==='tabletex' && d.app==='mathtex' && /^#tabletex=/.test(d.hash||'')){
-      makeFrame('mathtex', d.hash);
-      document.querySelector('.tab[data-app="mathtex"]').classList.add('ponte');
-      show('mathtex');
+    const d=e.data, from=fromFrame(e.source); if (!d || !from || typeof d.type!=='string') return;
+    if (d.type==='studio:open'){
+      const to=d.app; if (!(ROUTES[from]||[]).includes(to)) return;
+      const id=idOf(d.hash, from); if (id===null) return;
+      /* un ponte che era aperto verso la stessa scheda si chiude: la scheda si ricarica con l'oggetto nuovo */
+      for (const [k,b] of bridges) if (b.to===to) bridges.delete(k);
+      bridges.set(id, {from, to});
+      makeFrame(to, d.hash);
+      mark(to); show(to);
     }
-    else if (d.type==='tavolo:formula' && from==='mathtex' && frames.tabletex){
-      frames.tabletex.contentWindow.postMessage(d, location.origin);
+    else if (d.type==='tavolo:snippet' || d.type==='tavolo:formula'){
+      const b=bridges.get(String(d.id)); if (!b || b.to!==from) return;
+      post(b.from, d);
     }
-    else if (d.type==='studio:done' && from==='mathtex'){
-      document.querySelector('.tab[data-app="mathtex"]').classList.remove('ponte');
-      show(d.app==='tikz' ? 'tikz' : 'tabletex');
-      makeFrame('mathtex');
+    else if (d.type==='studio:done'){
+      const b=bridges.get(String(d.id)); if (!b || b.to!==from) return;
+      bridges.delete(String(d.id));
+      show(b.from);
+      post(b.from, {type:'tavolo:done', id:d.id});
+      makeFrame(b.to);
+      /* i ponti aperti da quella scheda ricaricata non hanno più chi li ascolta */
+      for (const [k,x] of bridges) if (x.from===b.to){ bridges.delete(k); mark(x.to); }
+      mark(b.to);
     }
   });
 
-  window.TavoloStudio = {show, frames, apps:APPS};
+  window.TavoloStudio = {show, frames, apps:APPS, bridges};
   const start = location.hash.slice(1);
   show(APPS[start] ? start : store.get('ts-app'), {push:!!APPS[start]});
 })();

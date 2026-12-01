@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<title>Interprete TikZ per Tavolo Beamer</title>
+<!-- Pagina senza interfaccia, caricata da Tavolo Beamer in un iframe nascosto: usa l'interprete di Tavolo TikZ
+     (gli script di ../tikz/js, senza copiarli) per disegnare le figure delle slide e rimanda l'SVG con postMessage.
+     Non legge e non scrive il lavoro salvato di Tavolo TikZ (tz-…). Risponde solo alla pagina che la contiene. -->
+<script>window.MathJax={tex:{packages:{'[+]':[]}},svg:{fontCache:'none'},options:{enableMenu:false,menuOptions:{settings:{enrich:false,speech:false,braille:false,collapsible:false}}},startup:{typeset:false,ready(){MathJax.startup.defaultReady();MathJax.startup.promise.then(()=>{window.__mjReady=true;window.__onMJ&&window.__onMJ()})}}};</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@4.1.3/tex-svg.js" integrity="sha384-my9P1jDckpHD+5LZsLQ0gaiCl/RMO32HaqwBtbo/25QIMVr6xXIUCg1jvdSRcvb4" crossorigin="anonymous" async></script>
+<style>html,body{margin:0;background:#fff;color:#000;font:10px serif}#box{position:absolute;left:0;top:0;width:800px;height:600px;overflow:visible}</style>
+</head>
+<body>
+<svg id="box" xmlns="http://www.w3.org/2000/svg"></svg>
+<script src="../tikz/js/01-core.js?v=2026-12-01"></script>
+<script src="../tikz/js/02-style.js?v=2026-12-01"></script>
+<script src="../tikz/js/03-text.js?v=2026-12-01"></script>
+<script src="../tikz/js/04-nodes.js?v=2026-12-01"></script>
+<script src="../tikz/js/05-interpreter.js?v=2026-12-01"></script>
+<script src="../tikz/js/06-path.js?v=2026-12-01"></script>
+<script src="../tikz/js/07-path-nodes.js?v=2026-12-01"></script>
+<script src="../tikz/js/08-pgfplots.js?v=2026-12-01"></script>
+<script src="../tikz/js/09-render.js?v=2026-12-01"></script>
+<script src="../tikz/js/10-uml.js?v=2026-12-01"></script>
+<script src="../tikz/js/11-automata.js?v=2026-12-01"></script>
+<script src="../tikz/js/12-tikzcd.js?v=2026-12-01"></script>
+<script src="../tikz/js/13-circuitikz.js?v=2026-12-01"></script>
+<script>
+/* richiesta:  {type:'tikz:render', id, src, at}   src = preambolo + figura, at = posizione della figura in src
+   risposta:   {type:'tikz:svg', id, svg, w, h, warns}   w e h in cm; l'SVG ha un viewBox in cm e larghezza a 40 px per cm */
+(()=>{
+  const box=document.getElementById('box');
+  const mj=new Promise(r=>{ if (window.__mjReady) r(); else { const p=window.__onMJ; window.__onMJ=()=>{ p&&p(); r(); }; } });
+  const wait=ms=>new Promise(r=>setTimeout(r,ms));
+  let busy=Promise.resolve();
+  async function render(d){
+    await mj;
+    DATA = d.data && typeof d.data==='object' ? d.data : {};   /* i file di dati accanto al .tex */
+    let out='', ok=false;
+    for (let k=0;k<8;k++){
+      const figs=findFigures(d.src); const fig=figs.find(f=>f.s===d.at)||figs[0];
+      if (!fig) return {svg:'', w:0, h:0, warns:['nessuna figura']};
+      try { out=renderFigure(d.src, fig); ok=true; } catch(e){ out=''; ok=false; }
+      if (!mjPending.size) break;
+      await wait(150);   /* MathJax sta caricando un'estensione: si riprova */
+    }
+    const warns=((R&&R.warns)||[]).filter(w=>w.kind==='e').map(w=>w.msg).slice(0,5);
+    const p='tz'+String(d.id).replace(/\W/g,'')+'-';
+    out=out.replace(/\bid="([^"]+)"/g, `id="${p}$1"`).replace(/url\(#([^)]+)\)/g, `url(#${p}$1)`).replace(/href="#([^"]+)"/g, `href="#${p}$1"`);
+    box.innerHTML='<g>'+out+'</g>';
+    box.querySelectorAll('.hit,.cmark').forEach(x=>x.remove());
+    let bb=null; try { bb=box.firstChild.getBBox(); } catch(e){}
+    if (!ok || !bb || !(bb.width||bb.height)) return {svg:'', w:0, h:0, warns:warns.length?warns:['figura vuota']};
+    const m=Math.max(bb.width,bb.height)*.02+.04;
+    const vb=[bb.x-m, bb.y-m, bb.width+2*m, bb.height+2*m].map(v=>+v.toFixed(4));
+    const svg=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="${vb.join(' ')}" width="${(vb[2]*40).toFixed(1)}" height="${(vb[3]*40).toFixed(1)}" overflow="visible">${box.firstChild.innerHTML}</svg>`;
+    box.innerHTML='';
+    return {svg, w:vb[2], h:vb[3], warns};
+  }
+  window.addEventListener('message', e=>{
+    if (e.source!==parent) return;
+    const d=e.data; if (!d || d.type!=='tikz:render') return;
+    /* una figura alla volta: l'interprete usa uno stato globale */
+    busy=busy.then(async()=>{ let r; try { r=await render(d); } catch(err){ r={svg:'', w:0, h:0, warns:[String(err&&err.message||err)]}; } parent.postMessage({type:'tikz:svg', id:d.id, ...r}, '*'); });
+  });
+  mj.then(()=>parent.postMessage({type:'tikz:ready'}, '*'));
+})();
+</script>
+</body>
+</html>

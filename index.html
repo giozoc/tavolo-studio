@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Tavolo Studio</title>
-<meta name="description" content="Editor visuali per LaTeX nel browser: figure TikZ e pgfplots, formule e tabelle, con il codice e la vista sincronizzati nei due sensi.">
+<meta name="description" content="Editor visuali per LaTeX nel browser: figure TikZ e pgfplots, formule, tabelle e presentazioni beamer, con il codice e la vista sincronizzati nei due sensi.">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -13,16 +13,17 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Schibsted+Grotesk:wght@400;500;600;700&family=Fraunces:ital,opsz,wght@1,9..144,600&display=swap">
-<link rel="stylesheet" href="css/glass.css">
-<link rel="stylesheet" href="css/studio.css">
+<link rel="stylesheet" href="css/glass.css?v=2026-12-01">
+<link rel="stylesheet" href="css/studio.css?v=2026-12-01">
 </head>
 <body>
 <header id="bar">
   <button class="brand" id="s-home" title="Pagina iniziale di Tavolo Studio">Tavolo <b>Studio</b></button>
   <nav class="tabs glass" role="tablist" aria-label="Editor">
-    <button class="tab" role="tab" data-app="tikz" aria-selected="false" title="Figure TikZ e pgfplots"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 13l5-8 3 5 4-7"/></svg>TikZ</button>
-    <button class="tab" role="tab" data-app="mathtex" aria-selected="false" title="Formule"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 3H4l4 5-4 5h8"/></svg>MathTeX<i class="dot" title="Sta modificando una formula di TableTeX"></i></button>
-    <button class="tab" role="tab" data-app="tabletex" aria-selected="false" title="Tabelle"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2" y="3" width="12" height="10" rx="1"/><path d="M2 6.5h12M2 10h12M7 3v10"/></svg>TableTeX</button>
+    <button class="tab" role="tab" data-app="tikz" aria-selected="false" title="Figure TikZ e pgfplots"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 13l5-8 3 5 4-7"/></svg>TikZ<i class="dot"></i></button>
+    <button class="tab" role="tab" data-app="mathtex" aria-selected="false" title="Formule"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 3H4l4 5-4 5h8"/></svg>MathTeX<i class="dot"></i></button>
+    <button class="tab" role="tab" data-app="tabletex" aria-selected="false" title="Tabelle"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2" y="3" width="12" height="10" rx="1"/><path d="M2 6.5h12M2 10h12M7 3v10"/></svg>TableTeX<i class="dot"></i></button>
+    <button class="tab" role="tab" data-app="beamer" aria-selected="false" title="Presentazioni beamer"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="1.5" y="2.5" width="13" height="8.5" rx="1"/><path d="M8 11v2.5M5 13.5h6"/></svg>Beamer<i class="dot"></i></button>
   </nav>
   <span class="sp"></span>
   <button class="tb glass" id="s-theme" title="Tema chiaro/scuro (per tutti gli editor)" aria-label="Tema chiaro o scuro"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="8" cy="8" r="5.5"/><path d="M8 2.5v11A5.5 5.5 0 018 2.5z" fill="currentColor"/></svg></button>
@@ -30,7 +31,7 @@
 
 <main id="home" hidden>
   <h1>Tavolo <b>Studio</b></h1>
-  <p class="lead">Tre editor per LaTeX che funzionano nel browser, senza installare nulla: il codice a sinistra, la figura, la formula o la tabella a destra, sincronizzati nei due sensi.</p>
+  <p class="lead">Quattro editor per LaTeX che funzionano nel browser, senza installare nulla: il codice a sinistra, la figura, la formula, la tabella o la slide a destra, sincronizzati nei due sensi.</p>
   <div class="cards">
     <svg class="deco" aria-hidden="true" focusable="false" viewBox="0 0 1000 460" preserveAspectRatio="xMidYMid slice">
       <defs><pattern id="deco-grid" width="24" height="24" patternUnits="userSpaceOnUse"><path d="M24 0H0V24" fill="none" stroke="currentColor" stroke-width="1"/></pattern></defs>
@@ -55,11 +56,16 @@
       <span class="ct">Tavolo <b>TableTeX</b></span>
       <span class="cd">Tabelle: tabular, booktabs, longtable e tabularx come in un foglio di calcolo. Le formule delle celle si aprono in MathTeX.</span>
     </button>
+    <button class="card glass" data-app="beamer">
+      <span class="ci"><svg viewBox="0 0 40 30"><rect x="3" y="3" width="34" height="20" rx="2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M3 8h34" stroke="var(--accent)" stroke-width="3"/><path d="M20 23v4M14 27h12" stroke="currentColor" stroke-width="1.6"/><path d="M8 18l5-5 3 3 5-6" fill="none" stroke="var(--accent)" stroke-width="1.4"/></svg></span>
+      <span class="ct">Tavolo <b>Beamer</b></span>
+      <span class="cd">Presentazioni beamer: frame, colonne, blocchi e overlay. Dentro ci metti figure, formule e tabelle degli altri tre editor.</span>
+    </button>
   </div>
   <p class="small glass">Ogni editor salva da solo il lavoro in questo browser. I file .tex si aprono con «Apri» o trascinandoli nella finestra.</p>
 </main>
 
 <div id="frames"></div>
-<script src="js/studio.js"></script>
+<script src="js/studio.js?v=2026-12-01"></script>
 </body>
 </html>

@@ -158,7 +158,7 @@ Il pulsante **«Apri in Tavolo MathTeX»** apre l'editor delle formule con la fo
 3. Tavolo TableTeX accetta i messaggi **solo dall'origine di Tavolo MathTeX** e solo per gli identificativi che ha aperto, rilegge la cella (il sorgente può essere cambiato nel frattempo) e sostituisce solo quella formula, con la stessa riscrittura minima
 4. nello Studio «Fatto» riporta alla scheda di TableTeX, e MathTeX torna alla formula su cui si stava lavorando; in una finestra a parte la chiude
 
-Lo stesso file è pronto anche per [Tavolo TikZ](../tikz/README.md), con il frammento `#tikz=…` (la barra direbbe allora «Formula del nodo alla riga 12 in Tavolo TikZ»); in Tavolo TikZ il pulsante per aprire le formule dei nodi non c'è ancora.
+Lo stesso file è pronto anche per [Tavolo TikZ](../tikz/README.md), con il frammento `#tikz=…` (la barra direbbe allora «Formula del nodo alla riga 12 in Tavolo TikZ»); in Tavolo TikZ il pulsante «Apri in Tavolo MathTeX» è sotto il testo di un nodo. Lo stesso file accetta anche `#beamer=…`, da [Tavolo Beamer](../beamer/README.md), e allora rimanda le modifiche come `tavolo:snippet`.
 
 Senza il frammento `#tabletex` o `#tikz` il file non fa nulla, e il lavoro già salvato in Tavolo MathTeX (formula e documento aperto) resta com'era. L'indirizzo di Tavolo MathTeX si può cambiare, per esempio per una copia in locale, con `localStorage.setItem('tt-mathtex-url', 'http://localhost:8001/')`; senza, si usa la copia accanto, in `apps/mathtex`.
 
