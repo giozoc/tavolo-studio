@@ -4,7 +4,7 @@
    accendono due). Un clic sull'icona apre quell'oggetto; senza oggetto apre l'editor vuoto e il nuovo oggetto entra
    al cursore alla prima modifica. Cmd/Ctrl+E apre l'oggetto più interno sotto il cursore. La scorciatoia la tiene
    questa pagina, non il menu dell'app: in TableTeX Cmd/Ctrl+E serve per la formula della cella.
-   Ponte: lo stesso protocollo di Beamer (apps/beamer/js/11-ponte.js), con il nome #editortex=:
+   Ponte: il protocollo dei ponti della famiglia Tavolo, con il nome #editortex=:
      EditorTeX → Studio  {type:'studio:open', app, hash:'#editortex=<base64 di {id, tex, origin, where, line, kind, mode}>'}
      editor → EditorTeX  {type:'tavolo:snippet', id, kind, tex}   (inoltrato dallo Studio, solo a chi ha aperto il ponte)
      editor → EditorTeX  {type:'tavolo:done', id}                 («Fatto»: lo Studio torna qui; il cursore va sull'oggetto)
@@ -18,7 +18,7 @@ const Ponte = (() => {
   const LABEL = { formula: 'Formula', tabella: 'Tabella', tikz: 'Figura' };
   const ONE = { formula: 'la formula', tabella: 'la tabella', tikz: 'la figura' };
   const NEW = { formula: 'nuova formula', tabella: 'nuova tabella', tikz: 'nuova figura' };
-  /* quello che l'editor riceve per un oggetto nuovo (come «Nuova … in Tavolo …» di Beamer) */
+  /* quello che l'editor riceve per un oggetto nuovo */
   const BLANK = { formula: '', tabella: '\\begin{tabular}{ll}\n  A & B \\\\\n\\end{tabular}', tikz: '\\begin{tikzpicture}\n\\end{tikzpicture}' };
   const STICK = 1;   /* monaco.editor.TrackedRangeStickiness.NeverGrowsWhenTypingAtEdges */
   const bridges = new Map();   /* id → {app, kind, rel, model, dec, cur, pending:{pre, post}|null} */

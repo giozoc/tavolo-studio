@@ -24,21 +24,12 @@
     <button class="tab" role="tab" data-app="mathtex" aria-selected="false" title="Formule"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 3H4l4 5-4 5h8"/></svg>MathTeX<i class="dot"></i></button>
     <button class="tab" role="tab" data-app="tabletex" aria-selected="false" title="Tabelle"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2" y="3" width="12" height="10" rx="1"/><path d="M2 6.5h12M2 10h12M7 3v10"/></svg>TableTeX<i class="dot"></i></button>
     <button class="tab" role="tab" data-app="editortex" aria-selected="false" title="Editor LaTeX per il computer: cartella, codice e PDF"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M5.5 4.5L2 8l3.5 3.5M10.5 4.5L14 8l-3.5 3.5"/></svg>EditorTeX<i class="dot"></i></button>
-    <!-- Tavolo Beamer: niente scheda; resta raggiungibile da TavoloStudio.show('beamer') fino alla fase E6 di PIANO-EDITORTEX.md -->
-    <button class="tab" hidden role="tab" data-app="beamer" aria-selected="false" title="Presentazioni beamer"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="1.5" y="2.5" width="13" height="8.5" rx="1"/><path d="M8 11v2.5M5 13.5h6"/></svg>Beamer<i class="dot"></i></button>
   </nav>
   <span class="sp"></span>
-  <button class="tb glass" id="s-folder" hidden title="Cartella di lavoro: apri una cartella e lavora sui suoi file .tex" aria-label="Cartella di lavoro" aria-pressed="false"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 4h4l1.5 1.5H14V13H2z"/></svg></button>
   <button class="tb glass" id="s-theme" title="Tema chiaro/scuro (per tutti gli editor)" aria-label="Tema chiaro o scuro"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="8" cy="8" r="5.5"/><path d="M8 2.5v11A5.5 5.5 0 018 2.5z" fill="currentColor"/></svg></button>
 </header>
 
 <div id="work">
-<aside id="side" class="glass" hidden aria-label="File della cartella">
-  <div class="side-h"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 4h4l1.5 1.5H14V13H2z"/></svg><span id="side-name"></span>
-    <button class="pmin" id="side-close" title="Chiudi la cartella" aria-label="Chiudi la cartella"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 4l8 8M12 4l-8 8"/></svg></button></div>
-  <div id="side-list" role="tree"></div>
-  <p id="side-note"></p>
-</aside>
 <main id="home" hidden>
   <h1>Tavolo <b>Studio</b></h1>
   <p class="lead">Tre editor per LaTeX che funzionano nel browser, senza installare nulla: il codice a sinistra, la figura, la formula o la tabella a destra, sincronizzati nei due sensi. E un quarto, Tavolo EditorTeX, per scrivere documenti interi sul computer.</p>
@@ -117,7 +108,7 @@
   <ul class="etx-pts">
     <li><b>Cartella · codice · PDF.</b> A sinistra i file del progetto, al centro il codice, a destra il PDF vero, compilato con il LaTeX del computer. Un clic sul PDF porta alla riga del codice, e viceversa.</li>
     <li><b>Un editor che capisce che cosa stai scrivendo.</b> Una formula si modifica in Tavolo MathTeX, una tabella in TableTeX, una figura in TikZ: la modifica torna nel codice al suo posto.</li>
-    <li><b>Qualsiasi <code>.tex</code>.</b> Presentazioni beamer, articoli, tesi, esercizi, progetti con più file e bibliografia.</li>
+    <li><b>Qualsiasi <code>.tex</code>.</b> Presentazioni, articoli, tesi, esercizi, progetti con più file e bibliografia.</li>
   </ul>
   <div class="etx-req glass">
     <h2>Che cosa serve</h2>
@@ -136,6 +127,5 @@ npm start</code></pre>
 <div id="frames"></div>
 </div>
 <script src="js/studio.js?v=2026-12-01"></script>
-<script src="js/cartella.js?v=2026-12-01"></script>
 </body>
 </html>

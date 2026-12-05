@@ -1,6 +1,6 @@
 /* ============ IL PDF A DESTRA (PIANO-EDITORTEX.md, fase E2) ============
-   pdf.js 6.5.438 da vendor/ (gli stessi byte della versione sul CDN che usa Beamer: si controllano con la stessa SRI).
-   È solo un modulo ES: si legge con fetch + integrity e si importa da un indirizzo blob:, come in Beamer.
+   pdf.js 6.5.438 da vendor/ (gli stessi byte della versione sul CDN: si controllano con la SRI).
+   È solo un modulo ES: si legge con fetch + integrity e si importa da un indirizzo blob:.
    - tutte le pagine, una sotto l'altra; si disegnano solo quelle vicine a ciò che si vede (IntersectionObserver)
    - zoom: «Larghezza» (la pagina riempie il pannello) o una percentuale; Cmd/Ctrl+rotella; si ricorda (et-zoom)
    - la pagina corrente in alto («3 / 12»)

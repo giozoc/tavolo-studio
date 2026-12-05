@@ -17,7 +17,7 @@ def versions():
     import re, pathlib
     root = pathlib.Path(__file__).resolve().parent.parent
     found, missing = set(), []
-    for f in ['index.html','apps/tikz/index.html','apps/mathtex/index.html','apps/tabletex/index.html','apps/editortex/index.html','apps/beamer/index.html','apps/beamer/tikz.html']:
+    for f in ['index.html','apps/tikz/index.html','apps/mathtex/index.html','apps/tabletex/index.html','apps/editortex/index.html']:
         for m in re.finditer(r'(?:src|href)="((?!https?:|//|data:)[^"#]+\.(?:js|css)(\?[^"]*)?)"', (root/f).read_text()):
             v = re.search(r'\?v=([^"&]+)', m.group(1))
             if v: found.add(v.group(1))
@@ -26,9 +26,28 @@ def versions():
     if jv: found.add(jv.group(1))
     return found, missing
 
+def leftovers():
+    """Tavolo Beamer è uscito dal repository (fase E6 di PIANO-EDITORTEX.md): nessun file ne parla più, tranne i piani
+    di lavoro (PIANO-*.md, che ne raccontano la storia). «beamer» in minuscolo resta: è la classe LaTeX delle presentazioni."""
+    import re, pathlib, subprocess
+    root = pathlib.Path(__file__).resolve().parent.parent
+    names = subprocess.run(['git', 'ls-files', '--cached', '--others', '--exclude-standard'], cwd=root, capture_output=True, text=True).stdout.split('\n')
+    bad = re.compile(r'\bBeamer\b|\bBEAMER\b|apps/beamer|[#&]beamer\b|[\'"]beamer[\'"]|\bbm-[a-z]|__ponteBeamer|isBeamer|PIANO-BEAMER', 0)
+    me = pathlib.Path(__file__).resolve()
+    hits = []
+    for n in names:
+        f = root/n
+        if not n or not f.is_file() or f.resolve()==me or re.match(r'PIANO-[^/]*\.md$', n) or re.search(r'(^|/)(vendor|node_modules)/', n): continue
+        if f.suffix.lower() not in {'.js','.mjs','.cjs','.py','.html','.css','.md','.json','.webmanifest','.yml','.yaml','.tex','.txt'}: continue
+        for k, line in enumerate(f.read_text(errors='ignore').split('\n'), 1):
+            if bad.search(line): hits.append(f'{n}:{k}: {line.strip()[:100]}')
+    return hits
+
 async def main():
     vs, miss = versions()
     check('script e fogli di stile locali hanno tutti la stessa versione (?v=…)', len(vs)==1 and not miss, [vs, miss[:5]])
+    left = leftovers()
+    check('nessun riferimento rimasto a Tavolo Beamer (fuori dai piani di lavoro)', not left, left[:8])
     async with async_playwright() as p:
         b, pg, errors = await open_studio(p)
         await pg.wait_for_timeout(300)
@@ -36,7 +55,7 @@ async def main():
         cards = await pg.evaluate("[...document.querySelectorAll('.card')].map(c=>c.dataset.app)")
         check('la pagina iniziale ha le quattro schede', cards==['tikz','mathtex','tabletex','editortex'], cards)
         tabs = await pg.evaluate("[...document.querySelectorAll('.tab')].filter(t=>t.offsetParent).map(t=>t.dataset.app)")
-        check('la barra ha quattro schede: TikZ, MathTeX, TableTeX, EditorTeX (Beamer non c\'è più)', tabs==['tikz','mathtex','tabletex','editortex'], tabs)
+        check('la barra ha quattro schede: TikZ, MathTeX, TableTeX, EditorTeX', tabs==['tikz','mathtex','tabletex','editortex'], tabs)
         check('la scheda EditorTeX della pagina iniziale dice che è la versione desktop', 'desktop' in (await pg.inner_text('.card[data-app="editortex"]')).lower())
 
         # i tre editor del browser
@@ -101,35 +120,6 @@ async def main():
         mt = await frame(pg, 'mathtex')
         check('MathTeX torna alla formula su cui si lavorava prima', await mt.evaluate('St.src')=='a^2+b^2=c^2' and not await mt.evaluate('!!document.getElementById("ponte")'), await mt.evaluate('St.src'))
 
-        # ponte concatenato con il mouse: Beamer → TableTeX (la tabella della slide) → MathTeX (una formula della tabella)
-        OZDOC = r"""\documentclass{beamer}
-\begin{document}
-\begin{frame}{Ozono}
-\begin{tabular}{@{}ll@{}}
-Fotolisi di NO$_2$ & $\mathrm{NO_2}+h\nu \xrightarrow{k_1}\mathrm{NO}+\mathrm{O}$\\[3pt]
-Titolazione O$_3$ + NO & $\mathrm{O_3}+\mathrm{NO}\xrightarrow{k_3}\mathrm{NO_2}+\mathrm{O_2}$
-\end{tabular}
-\end{frame}
-\end{document}
-"""
-        # (Beamer non ha più la scheda: si apre dal codice finché la fase E6 non lo toglie; la fase E4 porta il ponte nell'EditorTeX)
-        await pg.evaluate("TavoloStudio.show('beamer')"); bm = await frame(pg, 'beamer')
-        await bm.evaluate('t=>{ closeModal(); setSource(t); Frames.go(0); }', OZDOC); await pg.wait_for_timeout(800)
-        await bm.dblclick('#slide .bobj'); await pg.wait_for_function('TavoloStudio.frames.tabletex.contentWindow.__ponteBeamer', timeout=20000)
-        tt = await frame(pg, 'tabletex'); await pg.wait_for_timeout(1500)
-        await tt.dblclick('#grid td[data-r="0"][data-c="1"] .m'); await pg.wait_for_timeout(400)
-        check('catena con il mouse: in TableTeX (ponte da Beamer) il doppio clic apre la formula della cella', await tt.is_visible('#fpop'))
-        await tt.click('#fp-mt')
-        await pg.wait_for_function('TavoloStudio.frames.mathtex.contentWindow.__ponteTableTeX', timeout=20000)
-        mt = await frame(pg, 'mathtex')
-        check('catena con il mouse: MathTeX riceve la formula intera della tabella della slide', await mt.evaluate('St.src')==r'\mathrm{NO_2}+h\nu \xrightarrow{k_1}\mathrm{NO}+\mathrm{O}', await mt.evaluate('St.src'))
-        await mt.evaluate(r"setSource('\\mathrm{NO_2}+h\\nu \\xrightarrow{J_1}\\mathrm{NO}+\\mathrm{O}')"); await pg.wait_for_timeout(1500)
-        check('catena con il mouse: la modifica in MathTeX arriva fino al codice di Beamer', r'\xrightarrow{J_1}' in await bm.evaluate('St.src'), await bm.evaluate('St.src'))
-        await mt.click('#pt-done'); await pg.wait_for_timeout(300)
-        await tt.click('#pt-done')
-        await pg.wait_for_timeout(300)
-        await pg.click('.tab[data-app="tabletex"]')
-
         # messaggi estranei ignorati
         await pg.evaluate("window.postMessage({type:'studio:open', app:'mathtex', hash:'#tabletex=xx'}, '*')"); await pg.wait_for_timeout(200)
         check('messaggi che non vengono dagli editor ignorati', await pg.get_attribute('.tab[data-app="tabletex"]', 'aria-selected')=='true')
@@ -137,13 +127,9 @@ Titolazione O$_3$ + NO & $\mathrm{O_3}+\mathrm{NO}\xrightarrow{k_3}\mathrm{NO_2}
         # indirizzo diretto e ultima scheda
         await pg.goto('http://app/index.html#tikz'); await frame(pg, 'tikz')
         check('index.html#tikz apre direttamente TikZ', await pg.get_attribute('.tab[data-app="tikz"]', 'aria-selected')=='true')
-        await pg.goto('http://app/index.html#beamer'); await pg.wait_for_timeout(300)
-        check('index.html#beamer porta alla pagina dell\'EditorTeX', await pg.is_visible('#etx') and pg.url.endswith('#editortex') and await pg.get_attribute('.tab[data-app="editortex"]', 'aria-selected')=='true', pg.url)
-        await pg.evaluate("location.hash='#beamer'"); await pg.wait_for_timeout(200)
-        check('anche cambiando l\'indirizzo in #beamer si arriva all\'EditorTeX', await pg.is_visible('#etx') and pg.url.endswith('#editortex'), pg.url)
-        await pg.evaluate("localStorage.setItem('ts-app','beamer')")
+        await pg.evaluate("localStorage.setItem('ts-app','nonce')")
         await pg.goto('http://app/index.html'); await pg.wait_for_timeout(300)
-        check('chi aveva lasciato Beamer ritrova l\'EditorTeX', await pg.is_visible('#etx') and not await pg.evaluate('!!TavoloStudio.frames.beamer'))
+        check('un\'ultima scheda che non c\'è più porta alla pagina iniziale', await pg.is_visible('#home'))
         await pg.goto('http://app/index.html#tikz'); await frame(pg, 'tikz')
         await pg.goto('http://app/index.html'); await pg.wait_for_timeout(300)
         check('senza indirizzo si riapre l\'ultimo editor usato', await pg.get_attribute('.tab[data-app="tikz"]', 'aria-selected')=='true' and not await pg.is_visible('#home'))
@@ -172,8 +158,7 @@ Titolazione O$_3$ + NO & $\mathrm{O_3}+\mathrm{NO}\xrightarrow{k_3}\mathrm{NO_2}
         # (l'app vera si prova in desktop/tests/test_guscio.mjs)
         b, pg, errors = await open_studio(p)
         await pg.add_init_script('window.tavoloDesktop = Object.freeze({info: async()=>({version:"prova", engine:null})})')
-        await pg.goto('http://app/index.html#beamer'); await pg.reload(); await pg.wait_for_timeout(300)
-        check('app: #beamer porta all\'EditorTeX anche nell\'app', pg.url.endswith('#editortex'), pg.url)
+        await pg.goto('http://app/index.html#editortex'); await pg.reload(); await pg.wait_for_timeout(300)
         await pg.wait_for_function("(()=>{ const f=TavoloStudio.frames.editortex; return f && f.contentDocument && f.contentDocument.readyState==='complete' && f.contentDocument.getElementById('studio-css'); })()", timeout=10000)
         check('app: la scheda EditorTeX apre apps/editortex/ nel suo iframe, senza la pagina di download',
               not await pg.is_visible('#etx') and await pg.evaluate("TavoloStudio.frames.editortex.contentWindow.location.pathname")=='/apps/editortex/index.html')

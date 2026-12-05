@@ -55,7 +55,7 @@ Il piano di lavoro è in [`PIANO-EDITORTEX.md`](../../PIANO-EDITORTEX.md). Fatte
   - Senza oggetto sotto il cursore, l'icona apre l'editor vuoto e l'oggetto nuovo entra al cursore alla prima modifica. Una formula nuova va in display (`\[ … \]`) su una riga vuota e in linea (`$…$`) in mezzo al testo. Con «Fatto» senza aver scritto niente il codice non cambia.
   - **Ogni modifica torna subito nel codice**, al suo posto, e si salva da sola (con la compilazione automatica, ricompila). Le formule arrivano a MathTeX senza delimitatori e senza gli spazi ai bordi, così gli a capo intorno restano; `align` e simili arrivano interi.
   - Il ponte resta agganciato all'oggetto anche se intanto il codice intorno cambia: il tratto si segue con una decorazione di Monaco. Se la scheda del file si chiude, alla modifica successiva il file si riapre e l'oggetto si ritrova.
-  - **«Fatto»** riporta all'EditorTeX con il cursore sull'oggetto. Da TableTeX una formula di una cella si apre ancora in MathTeX: la catena EditorTeX → TableTeX → MathTeX funziona come con Beamer.
+  - **«Fatto»** riporta all'EditorTeX con il cursore sull'oggetto. Da TableTeX una formula di una cella si apre ancora in MathTeX: la catena EditorTeX → TableTeX → MathTeX funziona.
   - Il doppio clic sull'oggetto nel PDF arriverà con la fase E3 (SyncTeX).
 - **Comodità da editor** (fase E5):
   - **Completamento** con i suggerimenti di Monaco (`js/14-complete.js`). Scrivendo `\` compaiono i comandi comuni, con una riga che dice a cosa servono; quelli con argomenti arrivano con i posti da riempire, e Tab passa al successivo (`\frac{…}{…}`). Poi:
@@ -98,6 +98,7 @@ apps/editortex/
   js/09-messages.js              # errori e avvisi: pannello, segni nel margine, conteggi
   js/10-index.js                 # l'indice: etichette, voci dei .bib, struttura (gira anche in Node)
   js/11-settings.js              # Impostazioni
+  js/12-synctex.js               # SyncTeX e testo del PDF nel codice: pronto per la fase E3, non ancora caricato
   js/13-project.js               # il progetto: i testi dei file aperti e non, etichette, voci, immagini, percorsi
   js/14-complete.js              # il completamento e la chiusura di \begin{…} con Invio
   js/15-outline.js               # la Struttura
@@ -116,7 +117,7 @@ Per cambiare versione:
 2. si tolgono gli stessi file;
 3. si aggiorna il percorso in `index.html` e in `js/03-editor.js`.
 
-**pdf.js in `vendor/`.** Sono i due file di `build/` del pacchetto npm `pdfjs-dist@6.5.438`, gli stessi byte che Beamer scarica dal CDN: si leggono con `fetch` e la stessa SRI, poi si importano da un indirizzo `blob:` (pdf.js è solo un modulo ES). Per cambiare versione si copiano i due file nuovi in `vendor/pdfjs-dist-<versione>/` e si aggiornano versione e SRI in `js/06-pdf.js`.
+**pdf.js in `vendor/`.** Sono i due file di `build/` del pacchetto npm `pdfjs-dist@6.5.438`, gli stessi byte della versione sul CDN: si leggono con `fetch` e la loro SRI, poi si importano da un indirizzo `blob:` (pdf.js è solo un modulo ES). Per cambiare versione si copiano i due file nuovi in `vendor/pdfjs-dist-<versione>/` e si aggiornano versione e SRI in `js/06-pdf.js`.
 
 ## Il guscio
 
@@ -132,13 +133,14 @@ Dall'iframe, l'EditorTeX usa `parent.tavoloDesktop` (`desktop/preload.js`):
 
 Nuovo file, Nuova cartella, Salva, Compila, «Apri l'oggetto nel suo editor» e Preferenze… del menu chiamano `EditorTeX.command(cmd)` nell'iframe (`desktop/main.js`).
 
-Il ponte con gli altri editor passa dalla cornice dello Studio (`js/studio.js`), come per Beamer: `{type:'studio:open', app, hash:'#editortex=<base64 di {id, tex, origin, where, line, kind, mode}>'}`; le modifiche tornano come `tavolo:snippet` e «Fatto» come `tavolo:done`. Si accettano solo messaggi della propria origine, dalla cornice, con un `id` noto.
+Il ponte con gli altri editor passa dalla cornice dello Studio (`js/studio.js`): `{type:'studio:open', app, hash:'#editortex=<base64 di {id, tex, origin, where, line, kind, mode}>'}`; le modifiche tornano come `tavolo:snippet` e «Fatto» come `tavolo:done`. Si accettano solo messaggi della propria origine, dalla cornice, con un `id` noto.
 
 ## Prove
 
 ```bash
 cd desktop && npm test                        # tutte le prove dell'app, compresi tests/test_editortex.mjs, test_editortex_e2.mjs, test_editortex_e4.mjs e test_editortex_e5.mjs
 node tests/test_index.mjs                     # etichette, voci dei .bib e struttura (js/10-index.js)
+node tests/test_synctex.mjs                   # lettore SyncTeX con più file e ricerca del testo del PDF nel codice (js/12-synctex.js)
 node tests/test_build.mjs                     # passaggi, bibliografia, limite di tempo e il lettore del log (compilazioni vere se c'è pdflatex)
 TAVOLO_APPUNTI=1 node tests/test_editortex.mjs  # anche Copia e Incolla (usa gli appunti veri, poi rimette il testo di prima)
 ```

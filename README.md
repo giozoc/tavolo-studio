@@ -26,8 +26,6 @@ Il quarto, **Tavolo EditorTeX**, è l'editor LaTeX per il computer: la cartella 
 
 Si passa da un editor all'altro con le schede in alto. Ciascun editor ha un indirizzo diretto: `#tikz`, `#mathtex`, `#tabletex` o `#editortex`. Lo Studio riapre l'ultimo editor usato.
 
-**Tavolo Beamer** non ha più la scheda: l'EditorTeX lo sostituisce e l'indirizzo `#beamer` porta lì. Il suo codice (`apps/beamer/`) resta finché l'EditorTeX non ne ha preso le parti che servono (fase E6 del piano); fino ad allora si apre solo da `TavoloStudio.show('beamer')`, per le prove e per la cartella di lavoro dell'app.
-
 **Insieme** gli editor fanno qualcosa in più:
 - **un solo tema**, chiaro o scuro, per tutti, dal pulsante nella barra delle schede
 - **il ponte tra gli editor**: un oggetto si apre nell'editor che lo sa modificare, ogni modifica torna da dove è partita e «Fatto» riporta indietro
@@ -35,7 +33,7 @@ Si passa da un editor all'altro con le schede in alto. Ciascun editor ha un indi
   * in **TikZ**, sotto il testo di un nodo, «Apri in Tavolo MathTeX» apre la sua formula
   * l'altro editor ritrova poi il lavoro su cui stavi lavorando
   * nell'**EditorTeX** la formula, la tabella o la figura sotto il cursore si apre nell'editor giusto (le icone ∿ Σ ▦ a sinistra, o Cmd/Ctrl+E) e ogni modifica torna nel codice
-- ogni editor **salva da solo** il proprio lavoro nel browser, con chiavi separate (`tz-`, `tl-`, `tt-`), così non si disturbano
+- ogni editor **salva da solo** il proprio lavoro nel browser, con chiavi separate (`tz-`, `tl-`, `tt-`, `et-`), così non si disturbano; l'EditorTeX salva i file sul disco, nella cartella del progetto
 
 ---
 
@@ -46,34 +44,26 @@ Ogni editor è un'applicazione a sé, in `apps/<nome>/`, fatta di script classic
 Lo Studio (`index.html`, `css/studio.css`, `js/studio.js`) è una cornice leggera:
 - carica ciascun editor in un `iframe` della stessa origine, la prima volta che se ne apre la scheda. Così i nomi globali degli editor non si scontrano
 - sa se gira nell'app per PC (`window.tavoloDesktop`, dal preload): lì la scheda EditorTeX carica `apps/editortex/`; sul sito mostra invece la pagina `#etx` di `index.html`, senza iframe. Aperto da solo fuori dall'app, `apps/editortex/index.html` rimanda a quella pagina
-- nasconde negli editor il nome e il pulsante del tema, che sono già nella barra dello Studio, e permette lo schermo intero («Presenta» di Beamer)
+- nasconde negli editor il nome e il pulsante del tema, che sono già nella barra dello Studio
 - inoltra i messaggi del ponte tra gli editor (qui sotto). Lo Studio accetta solo messaggi della propria origine che vengono dai propri iframe
 
 ### Chiavi nel browser
 
-Ogni editor salva in `localStorage` con il suo prefisso: `tz-` (TikZ), `tl-` (MathTeX), `tt-` (TableTeX), `bm-` (Beamer), `et-` (EditorTeX), `ts-` (lo Studio: tema e ultima scheda). Il tema comune scrive anche `tz-theme`, `tl-theme`, `tt-theme`, `et-theme` e `bm-theme`. Sul sito, chi aveva lasciato Beamer come ultima scheda (`ts-app`) ritrova l'EditorTeX. Beamer legge, senza scriverle, le chiavi degli altri per «Inserisci nel frame» (`tz-src`, `tz-data`, `tl-src`, `tl-doc`, `tt-src`, `tt-doc`); le sue sono:
-
-| Chiave | Che cosa |
-|---|---|
-| `bm-src`, `bm-name`, `bm-clean` | la presentazione, il nome del file, l'impronta dell'ultima versione esportata |
-| `bm-files`, `bm-data` | immagini e file di dati aperti con il `.tex` |
-| `bm-tikz-thumbs` | miniature delle figure salvate da Tavolo TikZ (ponte) |
-| `bm-new`, `bm-blockmode` | le ultime scelte di «Nuova presentazione» e il modo dei blocchi colorati |
-| `bm-theme`, `bm-code`, `bm-split`, `bm-zoom`, `bm-props`, `bm-insert` | tema, codice nascosto, divisore, zoom, pannelli aperti |
+Ogni editor salva in `localStorage` con il suo prefisso: `tz-` (TikZ), `tl-` (MathTeX), `tt-` (TableTeX), `et-` (EditorTeX), `ts-` (lo Studio: tema e ultima scheda). Il tema comune scrive anche `tz-theme`, `tl-theme`, `tt-theme` ed `et-theme`. Un'ultima scheda (`ts-app`) che non c'è più porta alla pagina iniziale.
 
 ### Il ponte tra gli editor
 
-Un editor può aprire un oggetto in un altro: TableTeX apre le formule delle celle in MathTeX, EditorTeX (e Beamer, fino alla fase E6) apre figure, formule e tabelle del codice in TikZ, MathTeX e TableTeX. Dentro lo Studio passa tutto dalla cornice; fuori dallo Studio si apre una finestra (`window.open`) e i messaggi vanno a `window.opener`.
+Un editor può aprire un oggetto in un altro: TableTeX apre le formule delle celle in MathTeX, EditorTeX apre figure, formule e tabelle del codice in TikZ, MathTeX e TableTeX. Dentro lo Studio passa tutto dalla cornice; fuori dallo Studio si apre una finestra (`window.open`) e i messaggi vanno a `window.opener`.
 
 ```text
 editor → Studio   {type:'studio:open', app, hash:'#<da>=<base64 di {id, tex, origin, where, …}>'}
-editor → Studio   {type:'tavolo:snippet', id, kind:'tikz'|'formula'|'tabella', tex}   (verso EditorTeX e Beamer)
+editor → Studio   {type:'tavolo:snippet', id, kind:'tikz'|'formula'|'tabella', tex}   (verso EditorTeX)
                   {type:'tavolo:formula', id, tex}                                  (MathTeX verso TableTeX e TikZ)
 editor → Studio   {type:'studio:done', id, app}   («Fatto»)
 Studio → editor   gli stessi messaggi, solo all'editor che ha aperto quel ponte; con «Fatto» anche {type:'tavolo:done', id}
 ```
 
-- Percorsi ammessi: TableTeX → MathTeX, TikZ → MathTeX, EditorTeX e Beamer → TikZ, MathTeX e TableTeX. Il frammento è `#editortex=…` (con il file in `where` e la riga in `line`) o `#beamer=…`. Lo Studio ricorda chi ha aperto ogni ponte (`id` → editor di partenza) e inoltra le risposte solo a quello, così possono esserci due ponti aperti insieme (EditorTeX → TableTeX → MathTeX).
+- Percorsi ammessi: TableTeX → MathTeX, TikZ → MathTeX, EditorTeX → TikZ, MathTeX e TableTeX. Da EditorTeX il frammento è `#editortex=…` (con il file in `where` e la riga in `line`). Lo Studio ricorda chi ha aperto ogni ponte (`id` → editor di partenza) e inoltra le risposte solo a quello, così possono esserci due ponti aperti insieme (EditorTeX → TableTeX → MathTeX).
 - «Fatto» riporta alla scheda di partenza e ricarica l'altro editor com'era: il lavoro che aveva salvato (`tz-src`, `tl-src`, `tt-src`, `tt-doc`) non viene toccato durante il ponte.
 - Si accettano solo messaggi della propria origine che vengono dai propri iframe (o dalla finestra aperta), con un `id` noto.
 
@@ -88,13 +78,12 @@ tavolo-studio/
 │   ├── tikz/               # Tavolo TikZ (con js/21-ponte.js e js/22-mathtex.js)
 │   ├── mathtex/            # Tavolo MathTeX (con js/11-ponte.js)
 │   ├── tabletex/           # Tavolo TableTeX (con js/14-ponte.js)
-│   ├── editortex/          # Tavolo EditorTeX, solo nell'app per PC (con Monaco e pdf.js in vendor/)
-│   └── beamer/             # Tavolo Beamer, senza scheda: esce con la fase E6
+│   └── editortex/          # Tavolo EditorTeX, solo nell'app per PC (con Monaco e pdf.js in vendor/)
 ├── desktop/                # l'app per PC (Electron): guscio, compilazione, cartella di lavoro
 ├── tests/
 │   ├── harness.py          # avvio dello Studio in Chromium headless
 │   ├── requirements.txt    # playwright, pymupdf
-│   ├── test_studio.py      # schede, tema, ponte, versioni dei file
+│   ├── test_studio.py      # schede, tema, ponte, versioni dei file, nessun file rimasto di vecchi editor
 │   └── readme_shot.py      # immagine del README (docs/studio.png)
 ├── docs/studio.png
 ├── .github/workflows/prove.yml   # prove automatiche su GitHub
@@ -117,7 +106,7 @@ python3 -m http.server 8000
 
 e apri il browser su `http://localhost:8000`. Serve un server statico qualsiasi. Aprendo `index.html` direttamente dal disco, il browser isola gli iframe e tema comune e ponte delle formule non funzionano. I singoli editor invece funzionano anche così.
 
-**Cache del browser**: ogni script e foglio di stile locale porta la versione nell'indirizzo (`js/…?v=2026-12-01`), anche negli `index.html` degli editor, in `apps/beamer/tikz.html` e in `js/studio.js`. A ogni rilascio si cambia quella data in tutti i file (una prova controlla che sia la stessa ovunque), così il browser non usa script vecchi dalla cache.
+**Cache del browser**: ogni script e foglio di stile locale porta la versione nell'indirizzo (`js/…?v=2026-12-01`), anche negli `index.html` degli editor e in `js/studio.js`. A ogni rilascio si cambia quella data in tutti i file (una prova controlla che sia la stessa ovunque), così il browser non usa script vecchi dalla cache.
 
 **GitHub Pages**: si attiva Pages sul ramo `main`, cartella radice. L'indirizzo pubblico diventa `https://giozoc.github.io/tavolo-studio/`.
 
@@ -132,17 +121,16 @@ cd tests && python test_studio.py           # cornice: schede, pagina dell'Edito
 cd apps/tikz/tests && python test_ui.py     # ogni editor ha le sue prove: vedi il suo README
 cd apps/mathtex/tests && python test_ui.py
 cd apps/tabletex/tests && python test_ui.py && python test_ponte.py
-cd apps/beamer/tests && python test_ui.py && python test_scan.py && python test_fuzz.py && python test_ponte.py
 cd desktop && npm test                       # l'app per PC (Electron), compreso Tavolo EditorTeX
 ```
 
-Le prove con `pdflatex` (`test_pdflatex.py` di ciascun editor) richiedono LaTeX installato; quelle di Beamer anche beamer, tcolorbox, pgfplots, siunitx, babel italiano e `pdftotext`.
+Le prove con `pdflatex` (`test_pdflatex.py` di ciascun editor e quelle dell'app) richiedono LaTeX installato; dove non c'è, quelle dell'app che compilano si saltano.
 
 ---
 
 ## Storia
 
-Tavolo TikZ e Tavolo MathTeX erano due repository separati. La loro storia è conservata qui, sotto `apps/tikz` e `apps/mathtex`: `git log -- apps/tikz` mostra tutti i commit di Tavolo TikZ. Tavolo TableTeX entra nello Studio dalla prima versione; Tavolo Beamer è nato qui, come quarta scheda (il piano di lavoro è in `PIANO-BEAMER.md`).
+Tavolo TikZ e Tavolo MathTeX erano due repository separati. La loro storia è conservata qui, sotto `apps/tikz` e `apps/mathtex`: `git log -- apps/tikz` mostra tutti i commit di Tavolo TikZ. Tavolo TableTeX entra nello Studio dalla prima versione. La quarta scheda era all'inizio un editor «a vista» delle presentazioni beamer; Tavolo EditorTeX l'ha sostituito (il piano di lavoro è in `PIANO-EDITORTEX.md`, il suo codice è nella storia di Git).
 
 ## Licenza
 

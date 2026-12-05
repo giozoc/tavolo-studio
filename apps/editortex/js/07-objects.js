@@ -3,16 +3,16 @@
    - formule (MathTeX): $…$, $$…$$, \(…\), \[…\], equation, align, gather, multline, flalign, alignat, eqnarray
      (con le versioni *), displaymath, math
    - tabelle (TableTeX): tabular, tabular*, tabularx, tabulary, longtable, NiceTabular, tblr…; con table intorno, se
-     c'è, l'oggetto è tutto table (con la didascalia), come in Beamer
+     c'è, l'oggetto è tutto table (con la didascalia)
    - figure (TikZ): tikzpicture (anche con un axis di pgfplots dentro), tikzcd, circuitikz
    Le formule dentro una tabella o una figura sono oggetti a sé (si aprono in MathTeX direttamente; da TableTeX si
    aprono anche con la sua catena). Si saltano i commenti, \verb, gli ambienti verbatim e il preambolo (se il file ha
-   \begin{document}: lì ci sono le definizioni, non il testo). Le utilità di lettura sono quelle di Beamer
-   (apps/beamer/js/02-scan.js), che a sua volta le riprendeva da TableTeX; qui il lettore non sa nulla dei frame.
+   \begin{document}: lì ci sono le definizioni, non il testo). Le utilità di lettura vengono da TableTeX;
+   il lettore non sa nulla dei frame: lavora su tutto il documento.
    TexObjects.scan(src) → [{kind:'formula'|'tabella'|'tikz', app:'mathtex'|'tabletex'|'tikz', name, s, e,
                            inner:{s,e}, display, mode, depth}] in ordine di posizione.
    TexObjects.at(list, offset) → gli oggetti che contengono offset, dal più interno.
-   TexObjects.range(o) → il tratto che il ponte riscrive (come Ponte.range di Beamer). Gira anche in Node. */
+   TexObjects.range(o) → il tratto che il ponte riscrive. Gira anche in Node. */
 const TexObjects = (() => {
   const isLetter = c => /[a-zA-Z@]/.test(c || '');
   const isWS = c => c === ' ' || c === '\t' || c === '\n' || c === '\r';

@@ -1,2 +1,0 @@
-playwright>=1.63,<2
-pymupdf>=2.2,<3

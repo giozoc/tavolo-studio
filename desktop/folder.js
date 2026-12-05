@@ -1,13 +1,13 @@
 /* ============ LA CARTELLA DI LAVORO (PIANO-COMPILAZIONE.md, fase A2+), come in Visual Studio Code ============
    Modulo Node puro (niente Electron), così si prova da solo: node tests/test_folder.mjs.
    - list(dir): i file della cartella (.tex, immagini, dati) e le sue sottocartelle, senza quelle nascoste (.git, .tavolo)
-     né node_modules; per ogni .tex se è una presentazione beamer
+     né node_modules
    - isText(rel): i file che si aprono e si scrivono come testo (Tavolo EditorTeX): .tex, .bib, .sty, .cls, dati…
    - create(dir, rel, kind) e rename(dir, da, a): nuovo file o cartella, rinomina; mai fuori dalla cartella, mai sopra un
      file che c'è già (EditorTeX, PIANO-EDITORTEX.md fase E1; il cestino lo usa il guscio, con shell.trashItem)
    - resolve(dir, rel): il percorso vero di un file della cartella, oppure null (niente percorsi assoluti, «..», link
      simbolici che portano fuori)
-   - read/write: il .tex sul disco; la scrittura passa da un file temporaneo e un rename (mai un file mezzo scritto)
+   - read/save: un file di testo sul disco; la scrittura passa da un file temporaneo e un rename (mai un file mezzo scritto)
    - buildDir(dir, rel, job): dove LaTeX lavora per quel .tex: <cartella del .tex>/.tavolo/<nome>/<frame|documento>;
      tutti i file di servizio (.aux, .log, .synctex.gz, .nav, .snm, .toc, .out, .vrb) restano lì
    - Watch: avvisa quando la cartella cambia fuori da Tavolo (un altro editor, Git), ignorando .tavolo e le nostre scritture */
@@ -26,17 +26,7 @@ const TEXT = /\.(tex|ltx|sty|cls|bib|bst|bbx|cbx|lbx|dtx|ins|def|cfg|clo|tikz|pg
 const isText = rel => TEXT.test(String(rel || ''));
 const skipName = n => n.startsWith('.') || n === 'node_modules' || n === '__pycache__';
 
-/* un .tex è una presentazione se nelle prime righe c'è \documentclass[…]{beamer} */
-function isBeamer(abs){
-  try {
-    const fd = fs.openSync(abs, 'r'); const b = Buffer.alloc(8192);
-    const n = fs.readSync(fd, b, 0, b.length, 0); fs.closeSync(fd);
-    const head = b.slice(0, n).toString('utf8').replace(/%[^\n]*/g, '');
-    return /\\documentclass\s*(\[[^\]]*\])?\s*\{beamer\}/.test(head);
-  } catch (e) { return false; }
-}
-
-/* → {files: [{rel, kind, beamer?}], dirs: [rel], truncated}, in ordine alfabetico; rel con «/» anche su Windows */
+/* → {files: [{rel, kind}], dirs: [rel], truncated}, in ordine alfabetico; rel con «/» anche su Windows */
 function list(dir){
   const out = [], dirs = [];
   let truncated = false;
@@ -51,10 +41,7 @@ function list(dir){
       if (e.isDirectory()){ dirs.push(r); walk(path.join(abs, e.name), r, depth + 1); }
       else if (e.isFile()){
         if (out.length >= MAX_FILES){ truncated = true; return; }
-        const k = kindOf(e.name);
-        const f = { rel: r, kind: k };
-        if (k === 'tex') f.beamer = isBeamer(path.join(abs, e.name));
-        out.push(f);
+        out.push({ rel: r, kind: kindOf(e.name) });
       }
     }
   })(dir, '', 0);
@@ -92,22 +79,7 @@ async function read(dir, rel){
 }
 
 /* scrittura sicura: file temporaneo accanto, poi rename; i fine riga restano quelli che il file aveva (\r\n su Windows) */
-async function write(dir, rel, text){
-  const abs = resolve(dir, rel); if (!abs) throw new Error('File non ammesso: ' + rel);
-  if (!/\.(tex|ltx)$/i.test(abs)) throw new Error('Si scrivono solo file .tex');
-  text = String(text);
-  if (Buffer.byteLength(text) > MAX_TEXT) throw new Error('File troppo grande');
-  let crlf = false;
-  try { const old = await fsp.readFile(abs, 'utf8'); crlf = /\r\n/.test(old); } catch (e) {}
-  const data = crlf ? text.replace(/\r?\n/g, '\r\n') : text;
-  const tmp = path.join(path.dirname(abs), `.${path.basename(abs)}.tavolo-${process.pid}-${Date.now()}`);
-  await fsp.writeFile(tmp, data, 'utf8');
-  try { await fsp.rename(tmp, abs); }
-  catch (e) { await fsp.rm(tmp, { force: true }).catch(() => {}); throw e; }
-  return { ok: true };
-}
-
-/* un testo qualsiasi della cartella (EditorTeX): come write, ma per tutti i file di testo */
+/* un file di testo della cartella (EditorTeX): .tex, .bib, dati…; mantiene i ritorni a capo di Windows se c'erano */
 async function save(dir, rel, text){
   if (!isText(rel)) throw new Error('Si scrivono solo file di testo: ' + rel);
   const abs = resolve(dir, rel); if (!abs) throw new Error('File non ammesso: ' + rel);
@@ -198,4 +170,4 @@ class Watch {
   close(){ clearTimeout(this.t); try { this.w && this.w.close(); } catch (e) {} }
 }
 
-module.exports = { list, resolve, read, write, save, create, rename, isText, okName, buildDir, jobName, stemOf, isBeamer, Watch, BUILD };
+module.exports = { list, resolve, read, save, create, rename, isText, okName, buildDir, jobName, stemOf, Watch, BUILD };

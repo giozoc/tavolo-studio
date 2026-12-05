@@ -1,18 +1,16 @@
-/* ============ PONTE CON TAVOLO EDITORTEX, TAVOLO TABLETEX, TAVOLO TIKZ E TAVOLO BEAMER ============
-   Quando Tavolo TableTeX apre una formula di una cella, Tavolo TikZ quella di un nodo o Tavolo Beamer una formula di una
-   slide («Apri in Tavolo MathTeX»), l'indirizzo porta la formula nel frammento: #tabletex=<base64 di {id, tex, origin,
-   where}> (#tikz=… da TikZ; #editortex=… da EditorTeX, con il file in where e la riga in line, e #beamer=… da Beamer,
-   tutti e due con in più mode: inline, display o env).
-   A TableTeX e TikZ le modifiche tornano come tavolo:formula, a EditorTeX e Beamer come tavolo:snippet {id, kind:'formula', tex}.
+/* ============ PONTE CON TAVOLO EDITORTEX, TAVOLO TABLETEX E TAVOLO TIKZ ============
+   Quando Tavolo TableTeX apre una formula di una cella, Tavolo TikZ quella di un nodo o Tavolo EditorTeX una formula
+   del codice («Apri in Tavolo MathTeX»), l'indirizzo porta la formula nel frammento: #tabletex=<base64 di {id, tex, origin,
+   where}> (#tikz=… da TikZ; #editortex=… da EditorTeX, con il file in where, la riga in line e mode: inline, display o env).
+   A TableTeX e TikZ le modifiche tornano come tavolo:formula, a EditorTeX come tavolo:snippet {id, kind:'formula', tex}.
    La formula entra nell'editor come un sorgente qualsiasi e ogni modifica torna alla tabella o alla figura con
    postMessage, solo verso l'origine che l'ha aperta. L'altra app è la finestra che ha aperto questa (window.opener)
    oppure, dentro Tavolo Studio, la pagina che contiene questa scheda (window.parent), che inoltra i messaggi.
    Senza quel frammento il file non fa nulla. Il lavoro già salvato in Tavolo MathTeX (formula e documento) non viene toccato. */
 (()=>{
-  const m=/[#&](tabletex|tikz|editortex|beamer)=([^&]+)/.exec(location.hash); if (!m) return;
+  const m=/[#&](tabletex|tikz|editortex)=([^&]+)/.exec(location.hash); if (!m) return;
   const from = m[1]==='tikz' ? {app:'Tavolo TikZ', what:'del', of:'in', back:'nella figura'}
     : m[1]==='editortex' ? {app:'Tavolo EditorTeX', what:'di', of:'in', back:'nel codice'}
-    : m[1]==='beamer' ? {app:'Tavolo Beamer', what:'del frame', of:'in', back:'nella slide'}
     : {app:'Tavolo TableTeX', what:'della cella', of:'di', back:'nella tabella'};
   const peer = window.opener || (window.parent!==window ? window.parent : null);
   const inStudio = !window.opener;
@@ -30,12 +28,12 @@
   setSource(d.tex, {record:false}); updateUndoBtns();
 
   /* formula da rimandare: senza delimitatori esterni e senza commenti, che in una cella, in un nodo o in una formula
-     in linea della slide romperebbero la riga. Da Beamer una formula in display torna com'è (a capo e commenti
+     in linea del testo romperebbero la riga. Da EditorTeX una formula in display torna com'è (a capo e commenti
      compresi), un ambiente come align torna intero. */
   const body = () => {
     const doc=parseDoc(St.src);
     const inner=St.src.slice(doc.bs, doc.be);
-    const whole = m[1]==='beamer' || m[1]==='editortex';
+    const whole = m[1]==='editortex';
     if (whole && d.mode==='env') return St.src.trim();
     if (whole && d.mode==='display') return inner.trim();
     return inner.replace(/(^|[^\\])%[^\n]*/g, '$1').replace(/\s*\n\s*/g, ' ').trim();
@@ -43,7 +41,7 @@
   let last=body();
   const send = () => {
     const tex=body(); if (tex===last) return; last=tex;
-    const msg = (m[1]==='beamer' || m[1]==='editortex') ? {type:'tavolo:snippet', id:d.id, kind:'formula', tex} : {type:'tavolo:formula', id:d.id, tex};
+    const msg = m[1]==='editortex' ? {type:'tavolo:snippet', id:d.id, kind:'formula', tex} : {type:'tavolo:formula', id:d.id, tex};
     try { peer.postMessage(msg, d.origin); } catch(e){}
   };
   setInterval(send, 350);

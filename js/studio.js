@@ -1,11 +1,10 @@
 /* ============ TAVOLO STUDIO: schede, tema comune e ponte tra gli editor ============
    Ogni editor resta un'applicazione a sé in apps/<nome>/ e gira nel suo iframe, della stessa origine dello Studio:
-   così i nomi globali dei quattro non si scontrano e ciascuno conserva il proprio salvataggio (tz-, tl-, tt-, bm- in localStorage).
+   così i nomi globali dei quattro non si scontrano e ciascuno conserva il proprio salvataggio (tz-, tl-, tt-, et- in localStorage).
    Lo Studio aggiunge la barra delle schede, un solo tema per tutti e l'inoltro dei messaggi del ponte tra gli editor
-   (TableTeX → MathTeX, Beamer → TikZ, MathTeX e TableTeX), che fuori dallo Studio passa da una finestra all'altra.
+   (TableTeX → MathTeX, TikZ → MathTeX, EditorTeX → TikZ, MathTeX e TableTeX), che fuori dallo Studio passa da una finestra all'altra.
    Tavolo EditorTeX (PIANO-EDITORTEX.md) gira solo nell'app per PC: sul sito la sua scheda mostra la pagina «Scarica la
-   versione desktop» (#etx in index.html) e apps/editortex/ non si carica. Tavolo Beamer non ha più la scheda: l'indirizzo
-   #beamer porta all'EditorTeX; resta raggiungibile da TavoloStudio.show('beamer') finché la fase E6 non lo toglie. */
+   versione desktop» (#etx in index.html) e apps/editortex/ non si carica. */
 (()=>{
   const $ = id => document.getElementById(id);
   const store = { get(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }, set(k,v){ try{ localStorage.setItem(k,v); }catch(e){} } };
@@ -16,12 +15,9 @@
     mathtex:  {name:'MathTeX',  src:'apps/mathtex/index.html?v='+V,  theme:'tl-theme'},
     tabletex: {name:'TableTeX', src:'apps/tabletex/index.html?v='+V, theme:'tt-theme'},
     editortex:{name:'EditorTeX',src:'apps/editortex/index.html?v='+V,theme:'et-theme', desktop:true},
-    beamer:   {name:'Beamer',   src:'apps/beamer/index.html?v='+V,   theme:'bm-theme'},   /* senza scheda, fino alla fase E6 */
   };
   /* nell'app per PC il preload espone window.tavoloDesktop; sul sito non c'è */
   const DESKTOP = !!window.tavoloDesktop;
-  /* gli indirizzi di Tavolo Beamer portano all'EditorTeX, che lo sostituisce */
-  const route = a => a==='beamer' ? 'editortex' : a;
   const frames = {};   /* gli iframe nascosti restano disposti (visibility): gli editor misurano lo spazio all'avvio */
   let cur = null;
 
@@ -55,7 +51,7 @@
     const old=frames[app]; if (old) old.remove();
     const f=document.createElement('iframe');
     f.title='Tavolo '+APPS[app].name; f.dataset.app=app;
-    f.allow='clipboard-read; clipboard-write; fullscreen';   /* fullscreen: «Presenta» di Tavolo Beamer */
+    f.allow='clipboard-read; clipboard-write; fullscreen';
     f.addEventListener('load', ()=>{
       try {
         const d=f.contentDocument;
@@ -79,7 +75,6 @@
     const page = app && APPS[app].desktop && !DESKTOP;
     $('home').hidden = !!app;
     $('etx').hidden = !page;
-    /* la barra della cartella dello Studio (js/cartella.js, per Beamer) non serve sull'EditorTeX, che ha la sua */
     document.body.dataset.app = app || '';
     if (app && !page && !frames[app]) makeFrame(app);
     for (const [k,f] of Object.entries(frames)) f.classList.toggle('off', k!==app);
@@ -97,19 +92,16 @@
     const tabs=[...document.querySelectorAll('.tab:not([hidden])')]; const k=tabs.indexOf(document.activeElement); if (k<0) return;
     const n=tabs[(k+(e.key==='ArrowRight'?1:tabs.length-1))%tabs.length]; n.focus(); show(n.dataset.app); e.preventDefault();
   });
-  window.addEventListener('hashchange', ()=>{
-    const a=location.hash.slice(1), r=route(a);
-    show(r, {push:r!==a});
-  });
+  window.addEventListener('hashchange', ()=>show(location.hash.slice(1), {push:false}));
 
   /* ---------- ponte tra gli editor ----------
      Un editor chiede di aprire un oggetto in un altro (studio:open, con l'oggetto nel frammento #<da>=<base64 di
      {id, tex, …}>): lo Studio ricarica la scheda di destinazione con quel frammento e ricorda il ponte (id → chi l'ha
      aperto). Le modifiche che tornano (tavolo:snippet; tavolo:formula di MathTeX per TableTeX) vanno solo all'editor
      che ha aperto quel ponte; «Fatto» (studio:done) riporta alla sua scheda, gli manda tavolo:done e riapre l'altro
-     editor com'era, con il lavoro salvato prima. Possono esserci due ponti aperti alla volta (Beamer → TableTeX →
-     MathTeX, o EditorTeX → TableTeX → MathTeX). Si accettano solo messaggi della propria origine che vengono dai propri iframe. */
-  const ROUTES = {tabletex:['mathtex'], tikz:['mathtex'], beamer:['tikz','mathtex','tabletex'], editortex:['tikz','mathtex','tabletex']};
+     editor com'era, con il lavoro salvato prima. Possono esserci due ponti aperti alla volta (EditorTeX → TableTeX →
+     MathTeX). Si accettano solo messaggi della propria origine che vengono dai propri iframe. */
+  const ROUTES = {tabletex:['mathtex'], tikz:['mathtex'], editortex:['tikz','mathtex','tabletex']};
   const bridges = new Map();   /* id → {from, to} */
   const fromFrame = src => Object.keys(frames).find(k=>frames[k].contentWindow===src);
   const tab = app => document.querySelector(`.tab[data-app="${app}"]`);
@@ -154,9 +146,7 @@
 
   window.TavoloStudio = {show, frames, apps:APPS, bridges, desktop:DESKTOP};
   const start = location.hash.slice(1);
-  /* l'ultima scheda: sul sito chi aveva lasciato Beamer ritrova l'EditorTeX; nell'app Beamer serve ancora alla
-     cartella di lavoro (js/cartella.js) finché la fase E1 non la porta nell'EditorTeX */
-  const last = store.get('ts-app');
-  if (APPS[start]) show(route(start));
-  else show(DESKTOP ? last : route(last), {push:false});
+  /* senza indirizzo, l'ultima scheda (un nome che non c'è più porta alla pagina iniziale) */
+  if (APPS[start]) show(start);
+  else show(store.get('ts-app'), {push:false});
 })();

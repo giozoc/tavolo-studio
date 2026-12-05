@@ -1,4 +1,4 @@
-# Prove automatiche dello Studio e dei quattro editor in Chromium headless.
+# Prove automatiche dello Studio e dei tre editor del browser in Chromium headless (l'EditorTeX si prova in desktop/).
 # Partono a ogni push e pull request; quelle con pdflatex, più lente, si avviano a mano
 # dalla scheda Actions («Run workflow»).
 name: Prove
@@ -33,11 +33,6 @@ jobs:
           - apps/tabletex/tests/test_ui.py
           - apps/tabletex/tests/test_ponte.py
           - apps/tabletex/tests/test_fuzz.py
-          - apps/beamer/tests/test_ui.py
-          - apps/beamer/tests/test_scan.py
-          - apps/beamer/tests/test_ponte.py
-          - apps/beamer/tests/test_fuzz.py
-          - apps/beamer/tests/test_compile.py
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
@@ -62,7 +57,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        editor: [tikz, mathtex, tabletex, beamer]
+        editor: [tikz, mathtex, tabletex]
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
@@ -75,17 +70,10 @@ jobs:
       - name: TeX Live
         run: |
           sudo apt-get update
-          # beamer è in texlive-latex-recommended; Metropolis e tcolorbox in texlive-latex-extra; babel italiano in
-          # texlive-lang-italian; cm-super per i caratteri T1; poppler-utils per leggere il testo dei PDF (pdftotext)
-          sudo apt-get install -y --no-install-recommends texlive-latex-recommended texlive-latex-extra texlive-science texlive-pictures texlive-fonts-recommended texlive-lang-italian cm-super poppler-utils
+          # pgfplots e circuitikz in texlive-pictures; siunitx in texlive-science; booktabs, tabularx e amsmath in
+          # texlive-latex-recommended/extra; babel italiano in texlive-lang-italian; cm-super per i caratteri T1
+          sudo apt-get install -y --no-install-recommends texlive-latex-recommended texlive-latex-extra texlive-science texlive-pictures texlive-fonts-recommended texlive-lang-italian cm-super
       - name: Esegui
         run: |
           cd apps/${{ matrix.editor }}/tests
           python test_pdflatex.py
-      - name: Compilazione vera nell'editor (Beamer)
-        if: matrix.editor == 'beamer'
-        env:
-          TAVOLO_PDFLATEX: '1'
-        run: |
-          cd apps/beamer/tests
-          python test_compile.py

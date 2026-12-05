@@ -72,7 +72,7 @@ try {
   await menuClick(app, 'folder');
   let f = await etx(win);
   check('E1: «Apri cartella…» porta alla scheda EditorTeX, con Monaco pronto', !!f && await win.getAttribute('.tab[data-app="editortex"]', 'aria-selected') === 'true');
-  check('E1: la barra della cartella dello Studio non si vede sull\'EditorTeX (ha la sua)', await win.evaluate(() => getComputedStyle(document.getElementById('side')).display === 'none' && getComputedStyle(document.getElementById('s-folder')).display === 'none'));
+  check('E1: la cartella sta nell\'EditorTeX: la cornice dello Studio non ha la sua barra (fase E6)', await win.evaluate(() => !document.getElementById('side') && !document.getElementById('s-folder')));
   await until(() => f.evaluate(() => !!document.querySelector('.ti[data-rel="lezione.tex"]')));
   const items = await f.evaluate(() => [...document.querySelectorAll('#tree .ti')].map(e => e.dataset.rel));
   check('E1: la barra dei file mostra cartelle e file (prima le cartelle), senza .tavolo', JSON.stringify(items) === JSON.stringify(['cap', 'cap/uno.tex', 'img', 'img/logo.png', 'lezione.tex', 'main.bib']), items);

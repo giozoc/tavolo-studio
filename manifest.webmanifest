@@ -1,7 +1,7 @@
 {
   "name": "Tavolo Studio",
   "short_name": "Tavolo",
-  "description": "Editor visuali per LaTeX nel browser: figure TikZ e pgfplots, formule, tabelle e presentazioni beamer.",
+  "description": "Editor visuali per LaTeX nel browser: figure TikZ e pgfplots, formule e tabelle; e un editor LaTeX per il computer.",
   "lang": "it",
   "start_url": "./",
   "scope": "./",

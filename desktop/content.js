@@ -6,7 +6,7 @@ const path = require('path');
 const fs = require('fs');
 
 const ENTRIES = ['index.html', 'manifest.webmanifest', 'css', 'js', 'icons', 'apps'];
-/* dentro apps/ non servono le prove, le immagini della documentazione né gli esempi di sviluppo */
+/* dentro apps/ non servono le prove, le immagini della documentazione, i README né le licenze (si vedono nel repository) */
 const SKIP = /(^|\/)(tests|docs|node_modules)(\/|$)|(^|\/)\.|\.md$|(^|\/)LICENSE$/;
 
 /* la cartella dei contenuti: in sviluppo la radice del repository; nell'app costruita resources/content */

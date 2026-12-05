@@ -19,7 +19,7 @@ function check(name, ok, detail = ''){
   console.log((ok ? 'OK   ' : 'FAIL ') + name + (ok ? '' : '  → ' + JSON.stringify(detail).slice(0, 600)));
 }
 const WIN = process.platform === 'win32';
-const BEAMER = String.raw`\documentclass[aspectratio=169]{beamer}
+const LEZ = String.raw`\documentclass[aspectratio=169]{beamer}
 \begin{document}
 \begin{frame}[fragile]{Nella cartella}
   \includegraphics[width=1cm]{img/logo.png}
@@ -34,7 +34,7 @@ const work = mkdtempSync(path.join(tmpdir(), 'tavolo-prove-a2bis-'));
 try {
   const dir = path.join(work, 'progetto');
   mkdirSync(path.join(dir, 'img'), { recursive: true }); mkdirSync(path.join(dir, 'cap')); mkdirSync(path.join(dir, '.git')); mkdirSync(path.join(dir, 'node_modules'));
-  writeFileSync(path.join(dir, 'lezione.tex'), BEAMER);
+  writeFileSync(path.join(dir, 'lezione.tex'), LEZ);
   writeFileSync(path.join(dir, 'articolo.tex'), '\\documentclass{article}\n\\begin{document}x\\end{document}\n');
   writeFileSync(path.join(dir, 'cap', 'uno.tex'), 'Testo dal capitolo\n');
   copyFileSync(path.join(DESK, '..', 'icons', 'icon-192.png'), path.join(dir, 'img', 'logo.png'));
@@ -47,8 +47,8 @@ try {
   const rels = l.files.map(f => f.rel);
   check('A2+: l\'elenco ha i .tex, le immagini e i dati, anche nelle sottocartelle', ['articolo.tex', 'cap/uno.tex', 'dati.csv', 'img/logo.png', 'lezione.tex'].every(r => rels.includes(r)), rels);
   check('A2+: niente cartelle e file nascosti (.git, .tavolo) né node_modules', !rels.some(r => /(^|\/)\.|node_modules/.test(r)), rels);
-  const kinds = Object.fromEntries(l.files.map(f => [f.rel, f.kind + (f.beamer ? '+beamer' : '')]));
-  check('A2+: si riconosce la presentazione beamer (e l\'articolo no)', kinds['lezione.tex'] === 'tex+beamer' && kinds['articolo.tex'] === 'tex' && kinds['img/logo.png'] === 'img' && kinds['dati.csv'] === 'data', kinds);
+  const kinds = Object.fromEntries(l.files.map(f => [f.rel, f.kind]));
+  check('A2+: il tipo di ogni file (.tex, immagine, dati)', kinds['lezione.tex'] === 'tex' && kinds['articolo.tex'] === 'tex' && kinds['img/logo.png'] === 'img' && kinds['dati.csv'] === 'data', kinds);
 
   // --- percorsi ---
   const bad = ['../segreto.txt', '/etc/passwd', 'C:/x.tex', 'cap\\uno.tex', 'cap/../../segreto.txt', '', '.git/HEAD', 'cap/./uno.tex', '.nascosto.tex'];
@@ -63,17 +63,17 @@ try {
   }
 
   // --- lettura e scrittura ---
-  check('A2+: lettura del .tex', (await folder.read(dir, 'lezione.tex')) === BEAMER);
-  await folder.write(dir, 'lezione.tex', BEAMER.replace('Ciao', 'Ciao dal disco'));
+  check('A2+: lettura del .tex', (await folder.read(dir, 'lezione.tex')) === LEZ);
+  await folder.save(dir, 'lezione.tex', LEZ.replace('Ciao', 'Ciao dal disco'));
   check('A2+: scrittura del .tex', readFileSync(path.join(dir, 'lezione.tex'), 'utf8').includes('Ciao dal disco'));
   check('A2+: nessun file temporaneo rimasto dopo la scrittura', !readdirSync(dir).some(n => n.includes('tavolo-')), readdirSync(dir));
   writeFileSync(path.join(dir, 'win.tex'), 'a\r\nb\r\n');
   check('A2+: un file con \\r\\n si legge con \\n', (await folder.read(dir, 'win.tex')) === 'a\nb\n');
-  await folder.write(dir, 'win.tex', 'a\nb\nc\n');
+  await folder.save(dir, 'win.tex', 'a\nb\nc\n');
   check('A2+: e si riscrive con \\r\\n, come era', readFileSync(path.join(dir, 'win.tex'), 'utf8') === 'a\r\nb\r\nc\r\n');
-  let e1 = null; try { await folder.write(dir, 'dati.csv', 'x'); } catch (e) { e1 = e.message; }
-  let e2 = null; try { await folder.write(dir, '../fuori.tex', 'x'); } catch (e) { e2 = e.message; }
-  check('A2+: si scrivono solo .tex dentro la cartella', /solo file \.tex/.test(e1 || '') && /non ammesso/.test(e2 || '') && !existsSync(path.join(work, 'fuori.tex')), [e1, e2]);
+  let e1 = null; try { await folder.save(dir, 'img/logo.png', 'x'); } catch (e) { e1 = e.message; }
+  let e2 = null; try { await folder.save(dir, '../fuori.tex', 'x'); } catch (e) { e2 = e.message; }
+  check('A2+: si scrivono solo file di testo dentro la cartella', /solo file di testo/.test(e1 || '') && /non ammesso/.test(e2 || '') && !existsSync(path.join(work, 'fuori.tex')), [e1, e2]);
 
   // --- dove lavora LaTeX ---
   const real = (await import('node:fs')).realpathSync(dir);
@@ -88,7 +88,7 @@ try {
   const seen = { list: 0, files: [] };
   const w = new folder.Watch(dir, { onList: () => { seen.list++; }, onFile: r => seen.files.push(r) });
   await new Promise(r => setTimeout(r, 200));
-  writeFileSync(path.join(dir, 'lezione.tex'), BEAMER);
+  writeFileSync(path.join(dir, 'lezione.tex'), LEZ);
   writeFileSync(path.join(dir, '.tavolo', 'rumore.aux'), 'x');
   await new Promise(r => setTimeout(r, 900));
   w.close();
@@ -107,7 +107,7 @@ try {
     await folder.create(dir, 'figure', 'dir');
     check('E1: nuova cartella', existsSync(path.join(dir, 'figure')) && folder.list(dir).dirs.includes('figure'));
     const no = async f => { try { await f(); return false; } catch (e) { return true; } };
-    check('E1: niente nuovo file sopra uno che c\'è già', await no(() => folder.create(dir, 'lezione.tex')) && readFileSync(path.join(dir, 'lezione.tex'), 'utf8') === BEAMER);
+    check('E1: niente nuovo file sopra uno che c\'è già', await no(() => folder.create(dir, 'lezione.tex')) && readFileSync(path.join(dir, 'lezione.tex'), 'utf8') === LEZ);
     check('E1: niente nuovi file fuori dalla cartella o con nomi strani',
       await no(() => folder.create(dir, '../fuori.tex')) && await no(() => folder.create(dir, '/tmp/x.tex')) && await no(() => folder.create(dir, '.nascosto.tex'))
       && await no(() => folder.create(dir, 'a:b.tex')) && await no(() => folder.create(dir, 'manca/dentro.tex')) && !existsSync(path.join(work, 'fuori.tex')));
@@ -120,7 +120,7 @@ try {
     check('E1: la rinomina non va sopra un file che c\'è, né fuori, né dentro se stessa',
       await no(() => folder.rename(dir, 'cap/secondo.tex', 'lezione.tex')) && await no(() => folder.rename(dir, 'cap/secondo.tex', '../via.tex'))
       && await no(() => folder.rename(dir, 'cap', 'cap/dentro')) && await no(() => folder.rename(dir, 'nonc-e.tex', 'x.tex'))
-      && readFileSync(path.join(dir, 'lezione.tex'), 'utf8') === BEAMER);
+      && readFileSync(path.join(dir, 'lezione.tex'), 'utf8') === LEZ);
     check('E1: save scrive i file di testo, non gli altri', await no(() => folder.save(dir, 'img/logo.png', 'x')) && await no(() => folder.save(dir, '../x.tex', 'x')));
     await folder.save(dir, 'dati.csv', 't,v\n0,2\n');
     check('E1: save scrive anche i dati (.csv)', readFileSync(path.join(dir, 'dati.csv'), 'utf8') === 't,v\n0,2\n');
@@ -136,7 +136,7 @@ try {
     writeFileSync(path.join(dir, 'main.tex'), '\\documentclass{article}\\begin{document}SBAGLIATO\\end{document}');
     const before = tree(dir);
     const fb = folder.buildDir(dir, 'lezione.tex', 'frame');
-    const r = await tex.compile({ tex: BEAMER, synctex: true, timeout: 120000 }, en, { folder: { dir: fb.dir, texDir: fb.texDir, job: 'main', pdf: null } });
+    const r = await tex.compile({ tex: LEZ, synctex: true, timeout: 120000 }, en, { folder: { dir: fb.dir, texDir: fb.texDir, job: 'main', pdf: null } });
     check('A2+: il frame si compila nella cartella, ignorando main.tex e main.aux di un altro editor', r.ok && /beamer\.cls/.test(r.log) && !/rottissimo/.test(r.log) && Buffer.from(r.pdf.slice(0, 5)).toString() === '%PDF-', [r.error, r.log.slice(-400)]);
     check('A2+: l\'immagine e il capitolo si prendono dalla cartella del .tex', /img\/logo\.png/.test(r.log) && /cap[\\/]uno\.tex/.test(r.log), r.log.slice(-600));
     const inBuild = readdirSync(fb.dir);
@@ -144,14 +144,14 @@ try {
     const after = tree(dir).filter(x => !x.startsWith('.tavolo/'));
     check('A2+: fuori da .tavolo la cartella non cambia', JSON.stringify(after) === JSON.stringify(before.filter(x => !x.startsWith('.tavolo/'))), [before, after]);
     writeFileSync(path.join(fb.dir, 'main.aux'), '\\rotto{');
-    const r2 = await tex.compile({ tex: BEAMER, synctex: true, timeout: 120000 }, en, { folder: { dir: fb.dir, texDir: fb.texDir, job: 'main', pdf: null } });
+    const r2 = await tex.compile({ tex: LEZ, synctex: true, timeout: 120000 }, en, { folder: { dir: fb.dir, texDir: fb.texDir, job: 'main', pdf: null } });
     check('A2+: un .aux rotto del frame precedente non conta (si riparte pulito)', r2.ok, r2.log.slice(-300));
 
     const db = folder.buildDir(dir, 'lezione.tex', 'documento');
-    const d = await tex.compile({ tex: BEAMER, synctex: false, passes: 2, job: 'documento', timeout: 180000 }, en, { folder: { dir: db.dir, texDir: db.texDir, job: folder.jobName('lezione.tex'), pdf: db.pdf } });
+    const d = await tex.compile({ tex: LEZ, synctex: false, passes: 2, job: 'documento', timeout: 180000 }, en, { folder: { dir: db.dir, texDir: db.texDir, job: folder.jobName('lezione.tex'), pdf: db.pdf } });
     check('A2+: il documento si compila e il PDF va accanto al .tex', d.ok && !/rottissimo/.test(d.log) && d.saved === 'lezione.pdf' && readFileSync(path.join(dir, 'lezione.pdf')).subarray(0, 5).toString() === '%PDF-', [d.error, d.saved]);
     check('A2+: i file di servizio del documento in .tavolo/lezione/documento', readdirSync(db.dir).includes('lezione.aux') && readdirSync(db.dir).includes('lezione.log'), readdirSync(db.dir));
-    const ed = await tex.compile({ tex: BEAMER.replace('Ciao', 'Ciao \\foo'), synctex: false, passes: 2, job: 'documento', timeout: 180000 }, en, { folder: { dir: db.dir, texDir: db.texDir, job: 'lezione', pdf: db.pdf } });
+    const ed = await tex.compile({ tex: LEZ.replace('Ciao', 'Ciao \\foo'), synctex: false, passes: 2, job: 'documento', timeout: 180000 }, en, { folder: { dir: db.dir, texDir: db.texDir, job: 'lezione', pdf: db.pdf } });
     check('A2+: con un errore il PDF vecchio accanto al .tex resta, e l\'.aux si toglie', !ed.ok && !ed.saved && existsSync(path.join(dir, 'lezione.pdf')) && !existsSync(path.join(db.dir, 'lezione.aux')), [ed.ok, ed.saved]);
 
     // sicurezza: le stesse regole della fase A2

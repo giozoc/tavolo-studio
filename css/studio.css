@@ -138,29 +138,3 @@ button{font:inherit;color:inherit;cursor:pointer}
 }
 /* sotto i 400 px il nome si accorcia a «Tavolo» (resta il pulsante della pagina iniziale), così entra anche «EditorTeX» */
 @media (max-width:400px){ .brand b{display:none} }
-
-/* ---------- la cartella di lavoro (solo nell'app per PC, js/cartella.js) ---------- */
-#s-folder{width:34px;height:32px;border-radius:999px}
-body[data-app="editortex"] #side,body[data-app="editortex"] #s-folder{display:none!important}
-#s-folder[aria-pressed="true"]{border-color:var(--accent);color:var(--accent)}
-#side{width:250px;flex:none;display:flex;flex-direction:column;margin:0 0 8px 8px;border-radius:16px;overflow:hidden}
-.side-h{display:flex;align-items:center;gap:7px;padding:9px 8px 7px 12px;font-weight:600;border-bottom:1px solid var(--line)}
-.side-h svg{width:15px;height:15px;flex:none;color:var(--accent)}
-#side-name{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.pmin{display:flex;align-items:center;justify-content:center;width:24px;height:24px;padding:0;border:0;border-radius:6px;background:none;color:var(--muted-g)}
-.pmin svg{width:13px;height:13px}
-.pmin:hover{background:color-mix(in srgb,var(--ink) 8%,transparent);color:var(--ink)}
-#side-list{flex:1;overflow:auto;padding:6px 6px 10px}
-.sd-dir{padding:7px 8px 3px;font-size:11.5px;color:var(--muted-g);font-weight:600;letter-spacing:.2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.sd-f{display:flex;align-items:center;gap:7px;width:100%;padding:4px 8px;border:0;border-radius:8px;background:none;text-align:left;font-size:13px;white-space:nowrap}
-.sd-f span{overflow:hidden;text-overflow:ellipsis}
-.sd-f i{flex:none;width:8px;height:8px;border-radius:2px;background:var(--line)}
-.sd-f.tex i{background:var(--accent)}
-.sd-f.img i{background:#2f9e6a}
-.sd-f.data i{background:#c08a1e}
-.sd-f:not(.go){color:var(--muted-g);cursor:default}
-.sd-f.go:hover{background:color-mix(in srgb,var(--ink) 7%,transparent)}
-.sd-f[aria-current="true"]{background:var(--accent);color:var(--accent-ink)}
-.sd-f[aria-current="true"] i{background:var(--accent-ink)}
-#side-note{margin:0;padding:8px 12px 12px;font-size:12px;color:var(--muted-g)}
-#side-note:empty{display:none}

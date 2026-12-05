@@ -44,7 +44,7 @@ Prima di cominciare conviene fare il commit del lavoro di adesso (compilazione, 
 
 | Di Beamer | Destino |
 |---|---|
-| `17-compile.js`: `Compiler`, fornitore dell'app, lettore SyncTeX, `PdfJs.load()` con SRI, lettura del `.log` (errori con riga, `parseLog`) | **si tiene**, spostato e generalizzato al documento intero e a più file |
+| `17-compile.js`: `Compiler`, fornitore dell'app, lettore SyncTeX, `PdfJs.load()` con SRI, lettura del `.log` (errori con riga, `parseLog`) | **si tiene**, spostato e generalizzato al documento intero e a più file (il lettore SyncTeX in `12-synctex.js`, per la fase E3) |
 | `17-compile.js`: vista PDF di un solo frame, cache dei frame, compilazione «fragile» | si toglie (l'EditorTeX compila il documento intero) |
 | `18-pdfedit.js`: dal punto del PDF al tratto del codice (testo sotto il mouse cercato nel codice, legature, accenti) | **si tiene**: diventa il clic sul PDF → riga e colonna nel codice |
 | `19-cartella.js` e la barra laterale dello Studio (`js/cartella.js`) | **si tiene** la logica (lettura, salvataggio automatico, cambiamenti esterni); la barra dei file passa **dentro** l'EditorTeX |
@@ -157,9 +157,12 @@ Sul sito la cartella `apps/editortex/` non si apre: la scheda dello Studio mostr
 - [x] Prove per ogni voce.
 
 ### Fase E6 — Via Tavolo Beamer
-- [ ] Si toglie `apps/beamer/` dopo aver spostato nell'EditorTeX quello che serve (sezione 2); si tolgono le sue voci da prove, GitHub Actions (`prove.yml`), README, `content.js` dell'app, controllo della versione dei file (`?v=`).
-- [ ] La barra della cartella nella cornice dello Studio (`js/cartella.js`) si toglie: la cartella sta nell'EditorTeX.
-- [ ] Tutte le prove verdi, sul sito e nell'app; nessun riferimento rimasto a Beamer (una prova lo controlla).
+- [x] Si toglie `apps/beamer/` dopo aver spostato nell'EditorTeX quello che serve (sezione 2); si tolgono le sue voci da prove, GitHub Actions (`prove.yml`), README, `content.js` dell'app, controllo della versione dei file (`?v=`).
+  - `parseLog`, vista PDF, lettore degli oggetti e ponte erano già passati nell'EditorTeX (fasi E2 ed E4). Il lettore SyncTeX (con la tabella `Input:` per più file) e la ricerca del testo del PDF nel codice (legature, accenti, parte comune più lunga) vanno in `apps/editortex/js/12-synctex.js`, **non ancora caricato**: lo userà la fase E3; le loro prove passano in `desktop/tests/test_synctex.mjs` (Node).
+  - Nei ponti di TikZ, MathTeX e TableTeX resta solo `#editortex=` (via `#beamer=` e `__ponteBeamer`). Lo Studio non ha più l'indirizzo `#beamer` (decisione 8: niente avviso): un indirizzo o un'ultima scheda che non c'è più porta alla pagina iniziale.
+  - Dall'app escono le parti che servivano solo a Beamer: **Presenta** nel menu, `tavoloDesktop.compile`, `folder.open`/`write`/`closeFile` e il «file della finestra» (la cartella si riapre da sola, i file aperti li ricorda l'EditorTeX), il segno «presentazione beamer» nell'elenco dei file. `desktop/compile.js` resta (le prove di sicurezza della fase A2).
+- [x] La barra della cartella nella cornice dello Studio (`js/cartella.js`) si toglie: la cartella sta nell'EditorTeX.
+- [x] Tutte le prove verdi, sul sito e nell'app; nessun riferimento rimasto a Beamer (una prova lo controlla: `tests/test_studio.py`, fuori dai `PIANO-*.md`; «beamer» in minuscolo, la classe LaTeX, resta).
 
 ### Poi: installatori e aggiornamenti
 Dal `PIANO-COMPILAZIONE.md`: **A4** (installatori `.dmg` per Mac Apple Silicon ed `.exe` per Windows, pagina «Installazione», il tasto «Scarica la versione desktop» punta alle Releases) e poi **A3** (aggiornamento dei contenuti firmato), con le prove della **A5**. Con l'EditorTeX anche **pdf.js e l'editor di codice dentro l'app**, così funziona senza rete.
