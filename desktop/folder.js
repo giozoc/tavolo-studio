@@ -1,0 +1,144 @@
+/* ============ LA CARTELLA DI LAVORO (PIANO-COMPILAZIONE.md, fase A2+), come in Visual Studio Code ============
+   Modulo Node puro (niente Electron), così si prova da solo: node tests/test_folder.mjs.
+   - list(dir): i file della cartella (.tex, immagini, dati), senza le cartelle nascoste (.git, .tavolo) né node_modules;
+     per ogni .tex se è una presentazione beamer
+   - resolve(dir, rel): il percorso vero di un file della cartella, oppure null (niente percorsi assoluti, «..», link
+     simbolici che portano fuori)
+   - read/write: il .tex sul disco; la scrittura passa da un file temporaneo e un rename (mai un file mezzo scritto)
+   - buildDir(dir, rel, job): dove LaTeX lavora per quel .tex: <cartella del .tex>/.tavolo/<nome>/<frame|documento>;
+     tutti i file di servizio (.aux, .log, .synctex.gz, .nav, .snm, .toc, .out, .vrb) restano lì
+   - Watch: avvisa quando la cartella cambia fuori da Tavolo (un altro editor, Git), ignorando .tavolo e le nostre scritture */
+const fs = require('fs');
+const fsp = fs.promises;
+const path = require('path');
+
+const BUILD = '.tavolo';
+const MAX_FILES = 3000, MAX_DEPTH = 8, MAX_TEXT = 5 * 1024 * 1024;
+const KIND = [
+  [/\.(tex|ltx)$/i, 'tex'], [/\.(sty|cls|bib|bst)$/i, 'tex-aux'],
+  [/\.(png|jpe?g|pdf|eps|svg|gif)$/i, 'img'], [/\.(csv|tsv|dat|txt)$/i, 'data'],
+];
+const kindOf = n => (KIND.find(([re]) => re.test(n)) || [null, 'other'])[1];
+const skipName = n => n.startsWith('.') || n === 'node_modules' || n === '__pycache__';
+
+/* un .tex è una presentazione se nelle prime righe c'è \documentclass[…]{beamer} */
+function isBeamer(abs){
+  try {
+    const fd = fs.openSync(abs, 'r'); const b = Buffer.alloc(8192);
+    const n = fs.readSync(fd, b, 0, b.length, 0); fs.closeSync(fd);
+    const head = b.slice(0, n).toString('utf8').replace(/%[^\n]*/g, '');
+    return /\\documentclass\s*(\[[^\]]*\])?\s*\{beamer\}/.test(head);
+  } catch (e) { return false; }
+}
+
+/* → [{rel, kind, beamer?}] in ordine: prima le cartelle in cima, poi alfabetico; rel con «/» anche su Windows */
+function list(dir){
+  const out = [];
+  let truncated = false;
+  (function walk(abs, rel, depth){
+    if (depth > MAX_DEPTH || out.length >= MAX_FILES){ truncated = true; return; }
+    let ents = [];
+    try { ents = fs.readdirSync(abs, { withFileTypes: true }); } catch (e) { return; }
+    ents.sort((a, b) => a.name.localeCompare(b.name, 'it', { sensitivity: 'base' }));
+    for (const e of ents){
+      if (skipName(e.name)) continue;
+      const r = rel ? rel + '/' + e.name : e.name;
+      if (e.isDirectory()) walk(path.join(abs, e.name), r, depth + 1);
+      else if (e.isFile()){
+        if (out.length >= MAX_FILES){ truncated = true; return; }
+        const k = kindOf(e.name);
+        const f = { rel: r, kind: k };
+        if (k === 'tex') f.beamer = isBeamer(path.join(abs, e.name));
+        out.push(f);
+      }
+    }
+  })(dir, '', 0);
+  return { files: out, truncated };
+}
+
+/* il percorso vero di rel dentro dir, o null */
+function resolve(dir, rel){
+  rel = String(rel || '');
+  if (!rel || rel.length > 400 || rel.includes('\0')) return null;
+  if (path.isAbsolute(rel) || /^[a-z]:/i.test(rel) || rel.includes('\\')) return null;
+  const parts = rel.split('/');
+  if (parts.some(p => p === '' || p === '.' || p === '..' || p.startsWith('.'))) return null;
+  let root;
+  try { root = fs.realpathSync(dir); } catch (e) { return null; }
+  const abs = path.resolve(root, ...parts);
+  if (!abs.startsWith(root + path.sep)) return null;
+  /* un link simbolico (del file o di una cartella in mezzo) non deve portare fuori */
+  try {
+    const real = fs.realpathSync(abs);
+    if (!real.startsWith(root + path.sep)) return null;
+  } catch (e) {
+    /* il file non c'è ancora: basta che la sua cartella sia dentro */
+    try { const rd = fs.realpathSync(path.dirname(abs)); if (rd !== root && !rd.startsWith(root + path.sep)) return null; } catch (e2) { return null; }
+  }
+  return abs;
+}
+
+async function read(dir, rel){
+  const abs = resolve(dir, rel); if (!abs) throw new Error('File non ammesso: ' + rel);
+  const st = await fsp.stat(abs);
+  if (st.size > MAX_TEXT) throw new Error('File troppo grande');
+  /* i fine riga come nell'editor (\n); write rimette \r\n se il file li aveva */
+  return (await fsp.readFile(abs, 'utf8')).replace(/^﻿/, '').replace(/\r\n?/g, '\n');
+}
+
+/* scrittura sicura: file temporaneo accanto, poi rename; i fine riga restano quelli che il file aveva (\r\n su Windows) */
+async function write(dir, rel, text){
+  const abs = resolve(dir, rel); if (!abs) throw new Error('File non ammesso: ' + rel);
+  if (!/\.(tex|ltx)$/i.test(abs)) throw new Error('Si scrivono solo file .tex');
+  text = String(text);
+  if (Buffer.byteLength(text) > MAX_TEXT) throw new Error('File troppo grande');
+  let crlf = false;
+  try { const old = await fsp.readFile(abs, 'utf8'); crlf = /\r\n/.test(old); } catch (e) {}
+  const data = crlf ? text.replace(/\r?\n/g, '\r\n') : text;
+  const tmp = path.join(path.dirname(abs), `.${path.basename(abs)}.tavolo-${process.pid}-${Date.now()}`);
+  await fsp.writeFile(tmp, data, 'utf8');
+  try { await fsp.rename(tmp, abs); }
+  catch (e) { await fsp.rm(tmp, { force: true }).catch(() => {}); throw e; }
+  return { ok: true };
+}
+
+/* il nome del lavoro per LaTeX: il nome del file se è semplice, altrimenti «documento» */
+const stemOf = rel => path.posix.basename(rel).replace(/\.(tex|ltx)$/i, '');
+const jobName = rel => { const s = stemOf(rel); return /^[\w.-]{1,80}$/.test(s) && !/^main$/i.test(s) ? s : 'documento'; };
+
+/* <cartella del .tex>/.tavolo/<nome>/<job>; la crea, e su Windows nasconde .tavolo */
+function buildDir(dir, rel, job){
+  const abs = resolve(dir, rel); if (!abs) throw new Error('File non ammesso: ' + rel);
+  const base = path.join(path.dirname(abs), BUILD);
+  const fresh = !fs.existsSync(base);
+  const safe = stemOf(rel).replace(/[^\w.-]+/g, '_').slice(0, 80) || 'documento';
+  const d = path.join(base, safe, job === 'documento' ? 'documento' : 'frame');
+  fs.mkdirSync(d, { recursive: true });
+  if (fresh && process.platform === 'win32'){ try { require('child_process').spawn('attrib', ['+h', base], { windowsHide: true }); } catch (e) {} }
+  return { dir: d, texDir: path.dirname(abs), pdf: path.join(path.dirname(abs), stemOf(rel) + '.pdf') };
+}
+
+/* ---------- osservare la cartella ---------- */
+class Watch {
+  /* onChange({files}) quando cambia l'elenco; onFile(rel) quando cambia un file (non in .tavolo né nascosto) */
+  constructor(dir, { onList, onFile }){
+    this.dir = dir; this.t = null; this.touched = new Set();
+    try {
+      this.w = fs.watch(dir, { recursive: true }, (ev, name) => {
+        const rel = String(name || '').split(path.sep).join('/');
+        if (rel && rel.split('/').some(skipName)) return;
+        if (rel) this.touched.add(rel);
+        clearTimeout(this.t);
+        this.t = setTimeout(() => {
+          const t = [...this.touched]; this.touched.clear();
+          try { onList(list(dir)); } catch (e) {}
+          for (const r of t) try { onFile(r); } catch (e) {}
+        }, 250);
+      });
+      this.w.on('error', () => {});
+    } catch (e) { this.w = null; }
+  }
+  close(){ clearTimeout(this.t); try { this.w && this.w.close(); } catch (e) {} }
+}
+
+module.exports = { list, resolve, read, write, buildDir, jobName, stemOf, isBeamer, Watch, BUILD };

@@ -346,6 +346,7 @@ const NewDlg = (()=>{
       const tex=NewDoc.generate(o);
       store.set('bm-blockmode', o.blockmode==='tcb'?'tcb':'beamer');
       closeModal();
+      if (typeof Cartella!=='undefined') Cartella.detach();
       St.cur=0; St.sel=null; St.esel=null;
       setSource(tex, {caret:0});
       store.set('bm-name', (o.title.trim()||'presentazione').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,40)+'.tex');

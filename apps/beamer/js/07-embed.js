@@ -241,10 +241,14 @@ const Select = (()=>{
     tag.querySelector('.objopen').onclick=e=>{ e.stopPropagation(); open(o); };
     St.mark = markOf(o);
     place();
+    if (typeof PdfView!=='undefined') PdfView.placeBoxes();
   }
   function place(){
     const tag=$('objtag'); const b=$('slide').querySelector('.bobj.on'); if (!tag || !b) return;
-    const st=$('stage'), sr=st.getBoundingClientRect(), r=b.getBoundingClientRect();
+    const pdf = St.view==='pdf' && typeof PdfView!=='undefined';
+    const r = pdf ? PdfView.objRect(cur()) : b.getBoundingClientRect();
+    tag.hidden = !r; if (!r) return;
+    const st=$('stage'), sr=st.getBoundingClientRect();
     let top=r.top-sr.top+st.scrollTop-tag.offsetHeight-8;
     if (top<st.scrollTop+2) top=r.bottom-sr.top+st.scrollTop+8;
     const left=clamp(r.left-sr.left+st.scrollLeft-4, st.scrollLeft+2, st.scrollLeft+st.clientWidth-tag.offsetWidth-2);

@@ -25,6 +25,7 @@
     <button class="tb on" id="b-code" aria-pressed="true" title="Mostra o nascondi il codice"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M5.5 4L2 8l3.5 4M10.5 4L14 8l-3.5 4"/></svg><span class="lbl">Codice</span></button>
   </div>
   <div class="sp"></div>
+  <div id="filechip" class="glass" hidden><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 4h4l1.5 1.5H14V13H2z"/></svg><span class="fn"></span><span class="st"></span></div>
   <div class="grp glass">
     <button class="tb" id="b-new" title="Nuova presentazione: frontespizio, tema, formato, struttura"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 2h5l3 3v9H4z"/><path d="M8 7v5M5.5 9.5h5"/></svg><span class="lbl">Nuova</span></button>
     <button class="tb" id="b-open" title="Apri un file .tex (anche trascinandolo nella finestra)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 4h4l1.5 1.5H14V13H2z"/></svg><span class="lbl">Apri</span></button>
@@ -83,9 +84,11 @@
       <button role="menuitem" data-blk="exampleblock"><span class="bprev" style="--c:#007F00"><i></i></span>Esempio</button>
     </div>
     <div id="steps" class="glass" role="toolbar" aria-label="Passi di overlay" hidden></div>
+    <div id="viewsw" class="glass" role="group" aria-label="Vista della slide: anteprima HTML o PDF compilato" hidden><button type="button" data-view="html" aria-pressed="true" title="Anteprima HTML: istantanea, senza compilare">HTML</button><button type="button" data-view="pdf" aria-pressed="false" title="PDF vero, compilato con pdfLaTeX">PDF</button></div>
     <div id="stage">
       <div id="dropzone" class="glass" hidden><span id="dz-t">Rilascia per inserire nel frame</span></div>
       <div id="slide" class="slide r169" aria-label="Anteprima della slide"><p class="slide-empty">Nessun frame da mostrare</p></div>
+      <div id="pdfslide" role="img" aria-label="La slide compilata in PDF" hidden><span class="pdf-busy glass" aria-live="polite">in compilazione…</span></div>
     </div>
     <div id="hint" class="glass"></div>
     <div id="status" class="glass"><span id="st-frame">frame 0 / 0</span><span id="st-msg" class="ok">pronto</span></div>
@@ -119,5 +122,8 @@
 <script src="js/14-present.js?v=2026-12-01"></script>
 <script src="js/15-export.js?v=2026-12-01"></script>
 <script src="js/13-new.js?v=2026-12-01"></script>
+<script src="js/17-compile.js?v=2026-12-01"></script>
+<script src="js/18-pdfedit.js?v=2026-12-01"></script>
+<script src="js/19-cartella.js?v=2026-12-01"></script>
 </body>
 </html>

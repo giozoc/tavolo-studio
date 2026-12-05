@@ -80,7 +80,7 @@ const Zip = (()=>{
 })();
 
 const Export = (()=>{
-  const name = () => (store.get('bm-name')||'presentazione.tex').replace(/\.(txt|ltx)$/i,'.tex');
+  const name = () => ((typeof Cartella!=='undefined' && Cartella.name()) || store.get('bm-name')||'presentazione.tex').replace(/\.(txt|ltx)$/i,'.tex');
   const stem = () => name().replace(/\.tex$/i,'');
   /* i file che servono al .tex: i CSV citati dalle figure e le immagini di \includegraphics */
   function needed(doc){
@@ -138,9 +138,12 @@ const Export = (()=>{
     if (!St.src.trim()){ toast('Niente da esportare'); return; }
     const n=needed(St.doc); const L=Files.list();
     const inZip=[name(), ...n.data.map(d=>d.name), ...n.images.map(i=>i.name)];
+    /* con un compilatore (l'app per PC, 17-compile.js) c'è anche il PDF vero del documento intero */
+    const pdf = typeof Compiler!=='undefined' && !!Compiler.kind();
     modal('Esporta', `
-      <p>Quello che vedi qui è un'anteprima: il PDF vero si ottiene compilando il .tex (per esempio con pdflatex).</p>
+      <p>${pdf ? 'Il PDF vero si compila qui con pdfLaTeX; le altre voci sono come sempre.' : 'Quello che vedi qui è un\'anteprima: il PDF vero si ottiene compilando il .tex (per esempio con pdflatex).'}</p>
       <div class="exlist">
+        ${pdf ? `<button class="ex" id="ex-pdf"><b>PDF compilato</b><span>Il documento intero compilato con pdfLaTeX, in due passaggi (indice e numeri dei frame).</span><code>${esc(stem())}.pdf</code></button>` : ''}
         <button class="ex" id="ex-tex"><b>Il .tex</b><span>La presentazione intera, così com'è nel codice.</span><code>${esc(name())}</code></button>
         <button class="ex" id="ex-zip"><b>Un .zip con i file</b><span>Il .tex con i dati delle figure e le immagini caricate: ${inZip.length} ${inZip.length===1?'file':'file'}.</span><code>${esc(inZip.join(', '))}</code></button>
         <button class="ex" id="ex-svg"><b>Questa slide in SVG</b><span>Frame ${St.cur+1}${St.step!=='all'?', passo '+St.step:''}, com'è nell'anteprima.</span><code>${esc(stem())}-${St.cur+1}.svg</code></button>
@@ -149,6 +152,7 @@ const Export = (()=>{
       </div>
       ${n.missing.length?`<p class="warn">Non caricati (aprili insieme al .tex o trascinali nella finestra): ${esc([...new Set(n.missing)].join(', '))}</p>`:''}
       ${Object.keys(L.files).length+Object.keys(L.data).length ? `<p>File accanto al .tex in questo browser: ${Object.keys({...L.files, ...L.data}).map(k=>`<span class="fchip">${esc(k)} <button class="linkbtn" data-rm="${esc(k)}" aria-label="Togli ${esc(k)}">togli</button></span>`).join(' ')}</p>` : ''}`);
+    if (pdf) $('ex-pdf').onclick=()=>{ closeModal(); PdfExport.run(); };
     $('ex-tex').onclick=()=>{ download(name(), St.src, 'application/x-tex'); Clean.mark(); closeModal(); toast('Scaricato '+name()); };
     $('ex-zip').onclick=()=>{ const z=zip(); download(stem()+'.zip', z.blob, 'application/zip'); Clean.mark(); closeModal(); toast(`Scaricato ${stem()}.zip · ${z.entries.length} file`); };
     $('ex-svg').onclick=()=>{ download(`${stem()}-${St.cur+1}.svg`, svg(), 'image/svg+xml'); closeModal(); };
@@ -157,5 +161,5 @@ const Export = (()=>{
     $('m-b').querySelectorAll('[data-rm]').forEach(b=>b.onclick=()=>{ Files.remove(b.dataset.rm); dialog(); });
   }
   $('b-export').onclick=dialog;
-  return {dialog, needed, zip, svg, png, preparePrint, print};
+  return {dialog, needed, zip, svg, png, preparePrint, print, name, stem};
 })();

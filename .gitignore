@@ -4,3 +4,5 @@ tests/studio.png
 apps/*/tests/ui.png
 apps/*/tests/out/
 apps/*/tests/fuzz_out.json
+desktop/node_modules/
+desktop/dist/

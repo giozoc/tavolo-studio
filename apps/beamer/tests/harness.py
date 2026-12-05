@@ -10,15 +10,22 @@ LIBS = os.environ.get('LOCAL_LIBS')
 TYPES = {'.html':'text/html','.js':'application/javascript','.css':'text/css','.woff2':'font/woff2','.woff':'font/woff','.ttf':'font/ttf','.svg':'image/svg+xml','.png':'image/png','.json':'application/json','.mjs':'application/javascript','.tex':'text/plain','.csv':'text/plain'}
 URL = 'http://app/apps/beamer/index.html'
 
-async def open_app(p, width=1440, height=900, color_scheme='light', clean=True, seed=None, first_run=False):
-    """seed: dizionario di chiavi da mettere in localStorage prima di aprire l'editor (per esempio {'bm-src': …}).
+async def open_app(p, width=1440, height=900, color_scheme='light', clean=True, seed=None, first_run=False, init=None, routes=None, setup=None):
+    """init: script da eseguire in ogni pagina prima degli script dell'editor (per esempio un compilatore finto).
+    setup: funzione async(ctx) chiamata prima di aprire la pagina (per esempio ctx.expose_function).
+    routes: {prefisso dell'indirizzo: funzione async(route)} per servire altre origini (per esempio un server finto).
+    seed: dizionario di chiavi da mettere in localStorage prima di aprire l'editor (per esempio {'bm-src': …}).
     Senza first_run si parte da una presentazione vuota (bm-src=''), così non si apre «Nuova presentazione» del primo avvio."""
     if not first_run: seed = {'bm-src': '', **(seed or {})}
     b = await p.chromium.launch()
     ctx = await b.new_context(viewport={'width':width,'height':height}, color_scheme=color_scheme, permissions=['clipboard-read','clipboard-write'])
     errors = []
+    if init: await ctx.add_init_script(init)
+    if setup: await setup(ctx)
     async def serve(route):
         url = route.request.url
+        for pre, fn in (routes or {}).items():
+            if url.startswith(pre): return await fn(route)
         if url.startswith('http://app/'):
             f = REPO / url[len('http://app/'):].split('?')[0].split('#')[0]
         elif LIBS and 'cdn.jsdelivr.net/npm/' in url:

@@ -376,6 +376,26 @@ async def main():
         await pg.keyboard.press('Escape'); await pg.keyboard.press('Tab')
         f2 = await pg.evaluate("document.activeElement.id")
         check('griglia: Tab va alla cella a destra, Esc poi Tab esce dalla griglia', c1==[1, 1, 'gridbox'] and f2!='gridbox', (c1, f2))
+        # formule lunghe e doppio clic con il mouse (la tabella delle reazioni dell'ozono)
+        OZ = r"""\begin{tabular}{@{}ll@{}}
+Fotolisi di NO$_2$ & $\mathrm{NO_2}+h\nu \xrightarrow{k_1}\mathrm{NO}+\mathrm{O}$\\[3pt]
+Formazione di O$_3$ & $\mathrm{O}+\mathrm{O_2}+\mathrm M\xrightarrow{k_2}\mathrm{O_3}$\\[3pt]
+Titolazione O$_3$ + NO & $\mathrm{O_3}+\mathrm{NO}\xrightarrow{k_3}\mathrm{NO_2}+\mathrm{O_2}$
+\end{tabular}
+"""
+        await set_src(pg, OZ); await pg.wait_for_timeout(1500)
+        m = await pg.evaluate("""(()=>{ const td=document.querySelector('#grid td[data-r="0"][data-c="1"]'); return {n:td.querySelectorAll('svg').length, w:td.querySelector('.m').getBoundingClientRect().width}; })()""")
+        check('una formula lunga con + e → si vede intera (un solo disegno, non solo «NO₂»)', m['n']==1 and m['w']>120, m)
+        await pg.dblclick('#grid td[data-r="1"][data-c="0"]', position={'x':8,'y':8}); await pg.wait_for_timeout(300)
+        check('doppio clic con il mouse su una cella di testo: si apre il suo campo', await pg.is_visible('#celled') and await pg.evaluate("document.getElementById('celled').value")=='Formazione di O$_3$', await pg.evaluate("document.getElementById('celled').value"))
+        await pg.keyboard.press('Escape'); await pg.wait_for_timeout(100)
+        await pg.dblclick('#grid td[data-r="0"][data-c="1"] .m'); await pg.wait_for_timeout(400)
+        check('doppio clic con il mouse sulla formula: si apre la formula intera', await pg.is_visible('#fpop') and await pg.evaluate("document.getElementById('fp-src').value")==r'\mathrm{NO_2}+h\nu \xrightarrow{k_1}\mathrm{NO}+\mathrm{O}', await pg.evaluate("document.getElementById('fp-src').value"))
+        await pg.keyboard.press('Escape'); await pg.wait_for_timeout(100)
+        bx = await pg.evaluate("""(()=>{ const td=document.querySelector('#grid td[data-r="2"][data-c="1"]').getBoundingClientRect(); return [td.right-4, td.top+td.height/2]; })()""")
+        await pg.mouse.dblclick(bx[0], bx[1]); await pg.wait_for_timeout(400)
+        check('in una cella che è solo una formula il doppio clic apre la formula anche accanto al disegno', await pg.is_visible('#fpop') and 'xrightarrow{k_3}' in await pg.evaluate("document.getElementById('fp-src').value"))
+        await pg.keyboard.press('Escape')
         check('nessun errore JavaScript', not errors, errors)
         shot = sys.argv[1] if len(sys.argv)>1 else 'ui.png'
         await pg.evaluate('setSource(EXAMPLES[0][1])'); await pg.wait_for_timeout(300)

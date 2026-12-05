@@ -2,14 +2,16 @@
 
 [![Demo](https://img.shields.io/badge/demo-online-blue)](https://giozoc.github.io/tavolo-studio/)
 [![JavaScript](https://img.shields.io/badge/JavaScript-vanilla-blue)](#come-è-fatto)
-[![LaTeX](https://img.shields.io/badge/LaTeX-TikZ%20%7C%20amsmath%20%7C%20booktabs%20%7C%20beamer-blue)](#gli-editor)
+[![LaTeX](https://img.shields.io/badge/LaTeX-TikZ%20%7C%20amsmath%20%7C%20booktabs-blue)](#gli-editor)
 [![Licenza](https://img.shields.io/badge/license-GPL--3.0-blue.svg)](#licenza)
 
-![Tavolo Studio: la pagina iniziale con i quattro editor](docs/studio.png)
+![Tavolo Studio: la pagina iniziale con i tre editor del browser e Tavolo EditorTeX](docs/studio.png)
 
 ---
 
-Tavolo Studio riunisce in un'unica applicazione gli **editor visuali per LaTeX della famiglia Tavolo**. Funzionano interamente nel browser, senza installare nulla e senza backend. Tutti hanno la stessa interfaccia a due ante: il codice a sinistra, la figura, la formula, la tabella o la slide a destra, **sincronizzati nei due sensi**. Quando modifichi dalla vista, il codice cambia solo nel tratto toccato.
+Tavolo Studio riunisce in un'unica applicazione gli **editor visuali per LaTeX della famiglia Tavolo**. I tre editor del sito funzionano interamente nel browser, senza installare nulla e senza backend. Hanno la stessa interfaccia a due ante: il codice a sinistra, la figura, la formula o la tabella a destra, **sincronizzati nei due sensi**. Quando modifichi dalla vista, il codice cambia solo nel tratto toccato.
+
+Il quarto, **Tavolo EditorTeX**, è l'editor LaTeX per il computer: la cartella del progetto, il codice e il PDF vero, compilato con il LaTeX installato. Formule, tabelle e figure si aprono negli altri tre editor. Gira solo nell'app per PC (`desktop/`); sul sito la sua scheda spiega che cos'è e porta a «Scarica la versione desktop». Il piano di lavoro è in `PIANO-EDITORTEX.md`.
 
 👉 <https://giozoc.github.io/tavolo-studio/>
 
@@ -20,19 +22,20 @@ Tavolo Studio riunisce in un'unica applicazione gli **editor visuali per LaTeX d
 | **TikZ** | Figure TikZ e grafici pgfplots: disegni, sposti e ruoti gli elementi e il codice si aggiorna. Anche UML (tikz-uml), automi, diagrammi commutativi (tikz-cd), circuiti (circuitikz) e dati da CSV. | [apps/tikz](apps/tikz/README.md) |
 | **MathTeX** | Formule: scrivi il codice o modifichi la formula direttamente (MathLive), con simboli, strutture, macro personali e tutte le formule di un file `.tex`. | [apps/mathtex](apps/mathtex/README.md) |
 | **TableTeX** | Tabelle `tabular`, `tabularx`, `longtable` con `booktabs` e `siunitx`, modificate come in un foglio di calcolo; incolla da Excel e LibreOffice, tutte le tabelle di un file `.tex`. | [apps/tabletex](apps/tabletex/README.md) |
-| **Beamer** | Presentazioni beamer: frame, colonne, blocchi colorati, temi e overlay, con le miniature dei frame e il testo modificabile nella slide. Dentro i frame figure, formule e tabelle che si aprono negli altri tre editor; Presenta a schermo intero, esporta `.tex`, `.zip` e PNG. | [apps/beamer](apps/beamer/README.md) |
+| **EditorTeX** | Solo nell'app per PC: cartella del progetto, codice e PDF compilato con il LaTeX del computer; formule, tabelle e figure si modificano negli altri tre editor. Sul sito la scheda porta a «Scarica la versione desktop» (le [Releases](https://github.com/giozoc/tavolo-studio/releases); finché gli installatori non ci sono, si prova dal repository con `cd desktop && npm install && npm start`). | `PIANO-EDITORTEX.md` |
 
-Si passa da un editor all'altro con le schede in alto. Ciascun editor ha un indirizzo diretto: `#tikz`, `#mathtex`, `#tabletex` o `#beamer`. Lo Studio riapre l'ultimo editor usato.
+Si passa da un editor all'altro con le schede in alto. Ciascun editor ha un indirizzo diretto: `#tikz`, `#mathtex`, `#tabletex` o `#editortex`. Lo Studio riapre l'ultimo editor usato.
+
+**Tavolo Beamer** non ha più la scheda: l'EditorTeX lo sostituisce e l'indirizzo `#beamer` porta lì. Il suo codice (`apps/beamer/`) resta finché l'EditorTeX non ne ha preso le parti che servono (fase E6 del piano); fino ad allora si apre solo da `TavoloStudio.show('beamer')`, per le prove e per la cartella di lavoro dell'app.
 
 **Insieme** gli editor fanno qualcosa in più:
 - **un solo tema**, chiaro o scuro, per tutti, dal pulsante nella barra delle schede
 - **il ponte tra gli editor**: un oggetto si apre nell'editor che lo sa modificare, ogni modifica torna da dove è partita e «Fatto» riporta indietro
-  * in **Beamer**, un doppio clic su una figura, una formula o una tabella di una slide la apre in TikZ, MathTeX o TableTeX; la modifica torna nel frame e cambia solo quel tratto
-  * in **TableTeX**, «Apri in Tavolo MathTeX» porta la formula di una cella nella scheda MathTeX; funziona anche dentro una tabella aperta da Beamer (due ponti insieme)
+  * in **TableTeX**, «Apri in Tavolo MathTeX» porta la formula di una cella nella scheda MathTeX
   * in **TikZ**, sotto il testo di un nodo, «Apri in Tavolo MathTeX» apre la sua formula
   * l'altro editor ritrova poi il lavoro su cui stavi lavorando
-- **Inserisci nel frame**: in Beamer le figure, le formule e le tabelle salvate negli altri editor si trascinano nella slide, con i pacchetti che servono
-- ogni editor **salva da solo** il proprio lavoro nel browser, con chiavi separate (`tz-`, `tl-`, `tt-`, `bm-`), così i quattro non si disturbano
+  * nell'**EditorTeX** (fase E4) la formula, la tabella o la figura sotto il cursore si apre nell'editor giusto e la modifica torna nel codice
+- ogni editor **salva da solo** il proprio lavoro nel browser, con chiavi separate (`tz-`, `tl-`, `tt-`), così non si disturbano
 
 ---
 
@@ -41,13 +44,14 @@ Si passa da un editor all'altro con le schede in alto. Ciascun editor ha un indi
 Ogni editor è un'applicazione a sé, in `apps/<nome>/`, fatta di script classici senza moduli né bundler. Si può ancora aprire da solo, per esempio da `apps/tikz/index.html`.
 
 Lo Studio (`index.html`, `css/studio.css`, `js/studio.js`) è una cornice leggera:
-- carica ciascun editor in un `iframe` della stessa origine, la prima volta che se ne apre la scheda. Così i nomi globali dei quattro non si scontrano
+- carica ciascun editor in un `iframe` della stessa origine, la prima volta che se ne apre la scheda. Così i nomi globali degli editor non si scontrano
+- sa se gira nell'app per PC (`window.tavoloDesktop`, dal preload): lì la scheda EditorTeX carica `apps/editortex/`; sul sito mostra invece la pagina `#etx` di `index.html`, senza iframe. Aperto da solo fuori dall'app, `apps/editortex/index.html` rimanda a quella pagina
 - nasconde negli editor il nome e il pulsante del tema, che sono già nella barra dello Studio, e permette lo schermo intero («Presenta» di Beamer)
 - inoltra i messaggi del ponte tra gli editor (qui sotto). Lo Studio accetta solo messaggi della propria origine che vengono dai propri iframe
 
 ### Chiavi nel browser
 
-Ogni editor salva in `localStorage` con il suo prefisso: `tz-` (TikZ), `tl-` (MathTeX), `tt-` (TableTeX), `bm-` (Beamer), `ts-` (lo Studio: tema e ultima scheda). Il tema comune scrive anche `tz-theme`, `tl-theme`, `tt-theme` e `bm-theme`. Beamer legge, senza scriverle, le chiavi degli altri per «Inserisci nel frame» (`tz-src`, `tz-data`, `tl-src`, `tl-doc`, `tt-src`, `tt-doc`); le sue sono:
+Ogni editor salva in `localStorage` con il suo prefisso: `tz-` (TikZ), `tl-` (MathTeX), `tt-` (TableTeX), `bm-` (Beamer), `et-` (EditorTeX), `ts-` (lo Studio: tema e ultima scheda). Il tema comune scrive anche `tz-theme`, `tl-theme`, `tt-theme`, `et-theme` e `bm-theme`. Sul sito, chi aveva lasciato Beamer come ultima scheda (`ts-app`) ritrova l'EditorTeX. Beamer legge, senza scriverle, le chiavi degli altri per «Inserisci nel frame» (`tz-src`, `tz-data`, `tl-src`, `tl-doc`, `tt-src`, `tt-doc`); le sue sono:
 
 | Chiave | Che cosa |
 |---|---|
@@ -84,7 +88,9 @@ tavolo-studio/
 │   ├── tikz/               # Tavolo TikZ (con js/21-ponte.js e js/22-mathtex.js)
 │   ├── mathtex/            # Tavolo MathTeX (con js/11-ponte.js)
 │   ├── tabletex/           # Tavolo TableTeX (con js/14-ponte.js)
-│   └── beamer/             # Tavolo Beamer (con js/11-ponte.js e tikz.html)
+│   ├── editortex/          # Tavolo EditorTeX, solo nell'app per PC (PIANO-EDITORTEX.md)
+│   └── beamer/             # Tavolo Beamer, senza scheda: esce con la fase E6
+├── desktop/                # l'app per PC (Electron): guscio, compilazione, cartella di lavoro
 ├── tests/
 │   ├── harness.py          # avvio dello Studio in Chromium headless
 │   ├── requirements.txt    # playwright, pymupdf
@@ -122,7 +128,7 @@ e apri il browser su `http://localhost:8000`. Serve un server statico qualsiasi.
 Servono Python e Playwright (`pip install -r tests/requirements.txt && playwright install chromium`). Su GitHub le prove partono da sole a ogni push (`.github/workflows/prove.yml`); quelle con `pdflatex` si avviano a mano dalla scheda Actions.
 
 ```bash
-cd tests && python test_studio.py           # cornice: schede, tema, ponte delle formule
+cd tests && python test_studio.py           # cornice: schede, pagina dell'EditorTeX, tema, ponte delle formule
 cd apps/tikz/tests && python test_ui.py     # ogni editor ha le sue prove: vedi il suo README
 cd apps/mathtex/tests && python test_ui.py
 cd apps/tabletex/tests && python test_ui.py && python test_ponte.py

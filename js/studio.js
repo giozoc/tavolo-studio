@@ -2,7 +2,10 @@
    Ogni editor resta un'applicazione a sé in apps/<nome>/ e gira nel suo iframe, della stessa origine dello Studio:
    così i nomi globali dei quattro non si scontrano e ciascuno conserva il proprio salvataggio (tz-, tl-, tt-, bm- in localStorage).
    Lo Studio aggiunge la barra delle schede, un solo tema per tutti e l'inoltro dei messaggi del ponte tra gli editor
-   (TableTeX → MathTeX, Beamer → TikZ, MathTeX e TableTeX), che fuori dallo Studio passa da una finestra all'altra. */
+   (TableTeX → MathTeX, Beamer → TikZ, MathTeX e TableTeX), che fuori dallo Studio passa da una finestra all'altra.
+   Tavolo EditorTeX (PIANO-EDITORTEX.md) gira solo nell'app per PC: sul sito la sua scheda mostra la pagina «Scarica la
+   versione desktop» (#etx in index.html) e apps/editortex/ non si carica. Tavolo Beamer non ha più la scheda: l'indirizzo
+   #beamer porta all'EditorTeX; resta raggiungibile da TavoloStudio.show('beamer') finché la fase E6 non lo toglie. */
 (()=>{
   const $ = id => document.getElementById(id);
   const store = { get(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }, set(k,v){ try{ localStorage.setItem(k,v); }catch(e){} } };
@@ -12,8 +15,13 @@
     tikz:     {name:'TikZ',     src:'apps/tikz/index.html?v='+V,     theme:'tz-theme'},
     mathtex:  {name:'MathTeX',  src:'apps/mathtex/index.html?v='+V,  theme:'tl-theme'},
     tabletex: {name:'TableTeX', src:'apps/tabletex/index.html?v='+V, theme:'tt-theme'},
-    beamer:   {name:'Beamer',   src:'apps/beamer/index.html?v='+V,   theme:'bm-theme'},
+    editortex:{name:'EditorTeX',src:'apps/editortex/index.html?v='+V,theme:'et-theme', desktop:true},
+    beamer:   {name:'Beamer',   src:'apps/beamer/index.html?v='+V,   theme:'bm-theme'},   /* senza scheda, fino alla fase E6 */
   };
+  /* nell'app per PC il preload espone window.tavoloDesktop; sul sito non c'è */
+  const DESKTOP = !!window.tavoloDesktop;
+  /* gli indirizzi di Tavolo Beamer portano all'EditorTeX, che lo sostituisce */
+  const route = a => a==='beamer' ? 'editortex' : a;
   const frames = {};   /* gli iframe nascosti restano disposti (visibility): gli editor misurano lo spazio all'avvio */
   let cur = null;
 
@@ -67,24 +75,30 @@
   function show(app, {push=true}={}){
     if (!APPS[app]) app=null;
     cur=app;
+    /* sul sito l'EditorTeX è una pagina dello Studio, senza iframe */
+    const page = app && APPS[app].desktop && !DESKTOP;
     $('home').hidden = !!app;
-    if (app && !frames[app]) makeFrame(app);
+    $('etx').hidden = !page;
+    if (app && !page && !frames[app]) makeFrame(app);
     for (const [k,f] of Object.entries(frames)) f.classList.toggle('off', k!==app);
     document.querySelectorAll('.tab').forEach(t=>t.setAttribute('aria-selected', String(t.dataset.app===app)));
     document.title = app ? 'Tavolo '+APPS[app].name+' · Tavolo Studio' : 'Tavolo Studio';
     if (app) store.set('ts-app', app);
     if (push) history.replaceState(null, '', location.pathname+location.search+(app ? '#'+app : ''));
-    if (app) setTimeout(()=>{ try { frames[app].contentWindow.focus(); } catch(e){} }, 0);
+    if (app && !page) setTimeout(()=>{ try { frames[app].contentWindow.focus(); } catch(e){} }, 0);
   }
   document.querySelectorAll('[data-app]').forEach(b=>{ if (b.tagName==='BUTTON') b.onclick=()=>show(b.dataset.app); });
   $('s-home').onclick=()=>show(null);
   /* frecce sinistra/destra tra le schede */
   document.querySelector('.tabs').addEventListener('keydown', e=>{
     if (e.key!=='ArrowLeft' && e.key!=='ArrowRight') return;
-    const tabs=[...document.querySelectorAll('.tab')]; const k=tabs.indexOf(document.activeElement); if (k<0) return;
+    const tabs=[...document.querySelectorAll('.tab:not([hidden])')]; const k=tabs.indexOf(document.activeElement); if (k<0) return;
     const n=tabs[(k+(e.key==='ArrowRight'?1:tabs.length-1))%tabs.length]; n.focus(); show(n.dataset.app); e.preventDefault();
   });
-  window.addEventListener('hashchange', ()=>show(location.hash.slice(1), {push:false}));
+  window.addEventListener('hashchange', ()=>{
+    const a=location.hash.slice(1), r=route(a);
+    show(r, {push:r!==a});
+  });
 
   /* ---------- ponte tra gli editor ----------
      Un editor chiede di aprire un oggetto in un altro (studio:open, con l'oggetto nel frammento #<da>=<base64 di
@@ -136,7 +150,11 @@
     }
   });
 
-  window.TavoloStudio = {show, frames, apps:APPS, bridges};
+  window.TavoloStudio = {show, frames, apps:APPS, bridges, desktop:DESKTOP};
   const start = location.hash.slice(1);
-  show(APPS[start] ? start : store.get('ts-app'), {push:!!APPS[start]});
+  /* l'ultima scheda: sul sito chi aveva lasciato Beamer ritrova l'EditorTeX; nell'app Beamer serve ancora alla
+     cartella di lavoro (js/cartella.js) finché la fase E1 non la porta nell'EditorTeX */
+  const last = store.get('ts-app');
+  if (APPS[start]) show(route(start));
+  else show(DESKTOP ? last : route(last), {push:false});
 })();

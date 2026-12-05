@@ -1,0 +1,17 @@
+{
+  "name": "tavolo-studio-desktop",
+  "productName": "Tavolo Studio",
+  "version": "0.1.0",
+  "description": "Tavolo Studio come app per PC: gli stessi editor del sito, con la compilazione vera del LaTeX installato.",
+  "license": "GPL-3.0",
+  "private": true,
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "test": "node tests/test_compile.mjs && node tests/test_folder.mjs && node tests/test_guscio.mjs"
+  },
+  "devDependencies": {
+    "electron": "45.6.1",
+    "playwright": "1.65.2"
+  }
+}

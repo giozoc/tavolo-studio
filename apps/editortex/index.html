@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tavolo EditorTeX</title>
+<script>
+/* Tavolo EditorTeX gira solo nell'app per PC (PIANO-EDITORTEX.md): fuori dall'app si torna alla sua pagina nello Studio,
+   che spiega che cos'è e porta a «Scarica la versione desktop». */
+(()=>{ let d=null; try { d=window.tavoloDesktop || (parent!==window && parent.tavoloDesktop); } catch(e){}
+  if (!d) location.replace('../../index.html#editortex'); })();
+</script>
+<style>
+/* segnaposto della fase E0: l'editor (cartella, codice con Monaco, PDF) arriva con la fase E1 */
+*{box-sizing:border-box}
+:root{color-scheme:light;--bg:#e9ecf1;--panel:#f8f9fb;--ink:#1a2130;--muted:#657086;--line:#d3d8e1;--accent:#2453c4;
+  --f-ui:"Schibsted Grotesk",system-ui,-apple-system,"Segoe UI",sans-serif;--f-disp:"Fraunces",Georgia,serif;--f-code:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#101319;--panel:#181c24;--ink:#e2e6ee;--muted:#8a93a6;--line:#2c323e;--accent:#7ea4ff}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#101319;--panel:#181c24;--ink:#e2e6ee;--muted:#8a93a6;--line:#2c323e;--accent:#7ea4ff}
+html,body{height:100%;margin:0}
+body{display:flex;align-items:center;justify-content:center;background:var(--bg);color:var(--ink);font:14px/1.45 var(--f-ui)}
+#app{max-width:520px;padding:28px 32px;border:1px solid var(--line);border-radius:22px;background:var(--panel);text-align:center}
+h1{margin:0 0 8px;font-family:var(--f-disp);font-style:italic;font-weight:600;font-size:30px}
+h1 b{font-family:var(--f-code);font-style:normal;font-size:19px;color:var(--accent);margin-left:3px}
+p{margin:0;color:var(--muted)}
+</style>
+</head>
+<body>
+<main id="app">
+  <h1>Tavolo <b>EditorTeX</b></h1>
+  <p id="et-note">In costruzione: la cartella del progetto, il codice e il PDF compilato arrivano qui con la prossima fase.</p>
+</main>
+</body>
+</html>

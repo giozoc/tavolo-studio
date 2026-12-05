@@ -24,7 +24,8 @@ function updateHL(){
   if (St.flash) ranges.push({s:St.flash[0], e:Math.max(St.flash[1], St.flash[0]+1), cls:'t-flash'});
   hl.innerHTML = hlRanges(St.src, ranges) + '\n\n';
   const n = St.src.split('\n').length;
-  const eL = new Set(St.issues.filter(w=>w.kind==='e').map(w=>lineOf(St.src,w.s)));
+  const pdfIssues = typeof PdfView!=='undefined' ? PdfView.issues() : [];
+  const eL = new Set([...St.issues, ...pdfIssues].filter(w=>w.kind==='e').map(w=>lineOf(St.src,w.s)));
   let g=''; for (let k=1;k<=n;k++) g+=`<div${eL.has(k)?' class="e"':''}>${k}</div>`;
   gut.innerHTML=g; syncScroll();
 }
@@ -65,6 +66,7 @@ document.addEventListener('keydown', e=>{
 
 /* ---------- Apri, trascina, Esempi, Esporta ---------- */
 function loadText(text, name=''){
+  if (typeof Cartella!=='undefined') Cartella.detach();   /* il file della cartella resta com'è sul disco */
   St.cur=0; St.sel=null;
   setSource(text.replace(/\r\n?/g,'\n'), {caret:0});
   if (name) store.set('bm-name', name);
@@ -103,6 +105,7 @@ const Zoom = (()=>{
     s.style.margin = `${(s.offsetHeight*(k-1))/2}px ${(s.offsetWidth*(k-1))/2}px`;
     $('zlab').textContent = z===null ? 'Adatta' : Math.round(k*100)+'%';
     store.set('bm-zoom', z===null ? '' : String(z));
+    if (typeof PdfView!=='undefined') PdfView.sync();
   }
   function step(dir){
     const k = z ?? fitScale();

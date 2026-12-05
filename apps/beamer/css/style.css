@@ -352,6 +352,35 @@ button:disabled{cursor:default;opacity:.45}
 #steps .stp:hover{background:color-mix(in srgb,var(--ink) 8%,transparent)}
 #steps .stp.all{font-family:var(--f-ui)}
 #steps .stp[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink)}
+/* interruttore HTML · PDF (17-compile.js): sulla riga dei passi, a destra; c'è solo se c'è un compilatore */
+#viewsw{grid-area:steps;justify-self:end;display:flex;align-items:center;gap:2px;padding:4px;border-radius:999px}
+#viewsw[hidden]{display:none}
+/* la slide in PDF (pdf.js) sta sopra la slide HTML, nella stessa cella, con la stessa misura e lo stesso zoom */
+#stage>#slide,#stage>#pdfslide{grid-area:1/1}
+#pdfslide{position:relative;flex:none;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.08),0 8px 28px rgba(0,0,0,.14);z-index:1}
+#pdfslide[hidden]{display:none}
+#pdfslide canvas{display:block;width:100%;height:100%}
+/* senza il PDF di questo frame (prima compilazione) si vede l'anteprima HTML sotto, attenuata */
+#pdfslide.nopdf{background:none;box-shadow:none;pointer-events:none}
+#slide.under{visibility:hidden}
+.pdf-busy{position:absolute;right:8px;top:8px;z-index:2;padding:3px 10px;border-radius:999px;font:11px var(--f-ui);color:var(--ink);opacity:0;transition:opacity .2s;pointer-events:none}
+#pdfslide.busy .pdf-busy{opacity:1}
+/* SyncTeX: la riga del cursore nel PDF, come l'oggetto selezionato nella slide HTML */
+#pdfslide .sync-box{position:absolute;z-index:1;pointer-events:none;border-radius:2px;outline:2px solid var(--sel);outline-offset:1px;background:color-mix(in srgb,var(--sel) 10%,transparent)}
+#pdfslide canvas{cursor:text}
+#pdfslide .sync-box.sel{outline-offset:4px;background:none}
+/* mentre si modifica un testo dal PDF conta solo il campo: il riquadro della riga del cursore si toglie */
+#stage:has(#inl) #pdfslide .sync-box.line{display:none}
+/* il campo di modifica sul PDF: opaco, sopra tutte le righe del testo, va a capo da solo */
+#inl.on-pdf{background:var(--paper);color:#1a2130;box-shadow:0 6px 24px rgba(10,20,40,.22);resize:none;overflow:hidden;white-space:pre-wrap;line-height:1.35;padding:5px 8px}
+#objtag[hidden]{display:none}
+/* errori del PDF del documento (Esporta → PDF compilato) */
+.pdferr{display:flex;flex-direction:column;align-items:flex-start;gap:4px;font:12px var(--f-code);color:var(--err)}
+.pdferr .linkbtn{color:inherit;text-align:left}
+#stage.pdf:has(#pdfslide.nopdf) #slide{opacity:.55}
+#viewsw button{border:0;background:none;border-radius:999px;height:26px;padding:0 10px;font:600 11px var(--f-ui);letter-spacing:.06em;color:var(--ink)}
+#viewsw button:hover{background:color-mix(in srgb,var(--ink) 8%,transparent)}
+#viewsw button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink)}
 #ribbon .tb.ov .code{font:12px var(--f-code)}
 .slide .ov-hid{visibility:hidden}
 .slide .ov-gone{display:none!important}
@@ -504,3 +533,12 @@ button:disabled{cursor:default;opacity:.45}
   .print-page .slide{box-shadow:none;transform:none}
 }
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+
+/* il file della cartella di lavoro (app per PC, 19-cartella.js): nome e stato del salvataggio */
+#filechip{display:flex;align-items:center;gap:6px;padding:4px 11px;border-radius:999px;font:12px var(--f-ui);color:var(--muted-g);max-width:280px;white-space:nowrap}
+#filechip svg{width:14px;height:14px;flex:none}
+#filechip .fn{font-family:var(--f-code);color:var(--ink);overflow:hidden;text-overflow:ellipsis}
+#filechip .st::before{content:'';display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:5px;background:var(--ok);vertical-align:1px}
+#filechip[data-st=dirty] .st::before{background:var(--muted)}
+#filechip[data-st=err] .st{color:var(--err)}
+#filechip[data-st=err] .st::before{background:var(--err)}

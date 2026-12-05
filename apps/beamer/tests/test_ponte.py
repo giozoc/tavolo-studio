@@ -31,7 +31,7 @@ async def main():
     async with async_playwright() as p:
         b, pg, errors = await studio_h.open_studio(p)
         await pg.evaluate('s=>{ for (const [k,v] of Object.entries(s)) localStorage.setItem(k,v); }', SAVED)
-        await pg.click('.tab[data-app="beamer"]'); bm = await studio_h.frame(pg, 'beamer')
+        await pg.evaluate("TavoloStudio.show('beamer')"); bm = await studio_h.frame(pg, 'beamer')   # Beamer non ha più la scheda (PIANO-EDITORTEX.md, fase E0)
         await bm.evaluate('t=>loadText(t,"cinematica.tex")', CIN); await pg.wait_for_timeout(200)
         sel = lambda app: pg.get_attribute(f'.tab[data-app="{app}"]', 'aria-selected')
         ponte = lambda app: pg.evaluate(f"document.querySelector('.tab[data-app=\"{app}\"]').classList.contains('ponte')")
@@ -71,7 +71,7 @@ async def main():
         check('nodo → MathTeX: la modifica torna nel nodo, solo nella formula', '{Area $A=\\pi r^{2}$ del cerchio}' in await tz.evaluate('src'), await tz.evaluate('src'))
         await mt.click('#pt-done'); await pg.wait_for_timeout(400)
         check('nodo → MathTeX: «Fatto» torna a TikZ, il lavoro di MathTeX è intatto', await sel('tikz')=='true' and await pg.evaluate("localStorage.getItem('tl-src')")==SAVED['tl-src'])
-        await tz.evaluate("t=>setSource(t)", SAVED['tz-src']); await pg.click('.tab[data-app="beamer"]'); await pg.wait_for_timeout(200)
+        await tz.evaluate("t=>setSource(t)", SAVED['tz-src']); await pg.evaluate("TavoloStudio.show('beamer')"); await pg.wait_for_timeout(200)
 
         # --- MathTeX: formula in linea e ambiente align ---
         await bm.evaluate('Frames.go(2)'); await pg.wait_for_timeout(200)

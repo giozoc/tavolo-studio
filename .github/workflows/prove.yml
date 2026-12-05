@@ -37,6 +37,7 @@ jobs:
           - apps/beamer/tests/test_scan.py
           - apps/beamer/tests/test_ponte.py
           - apps/beamer/tests/test_fuzz.py
+          - apps/beamer/tests/test_compile.py
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
@@ -81,3 +82,10 @@ jobs:
         run: |
           cd apps/${{ matrix.editor }}/tests
           python test_pdflatex.py
+      - name: Compilazione vera nell'editor (Beamer)
+        if: matrix.editor == 'beamer'
+        env:
+          TAVOLO_PDFLATEX: '1'
+        run: |
+          cd apps/beamer/tests
+          python test_compile.py

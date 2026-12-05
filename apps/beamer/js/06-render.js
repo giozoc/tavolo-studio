@@ -488,6 +488,8 @@ const Render = (()=>{
     Zoom.apply();
     lastMs=performance.now()-t0;
     if (doc.frames.length && !doc.issues.some(x=>x.kind==='e')) setStatus(`ok · anteprima ${Math.max(1,Math.round(lastMs))} ms`, 'ok');
+    /* la vista PDF (17-compile.js) segue frame, passo e zoom della slide */
+    if (typeof PdfView!=='undefined') PdfView.sync();
   }
   return {draw, paint, slideHTML, size, RATIO, THM_NAMES, ms:()=>lastMs};
 })();

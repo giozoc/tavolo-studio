@@ -247,9 +247,20 @@ const View = (()=>{
   }
 
   /* ---------- mouse ---------- */
+  /* il doppio clic si riconosce qui: il primo clic ridisegna la griglia (la selezione) e le celle sono nuove, quindi il
+     browser non manda né click né dblclick. Due pressioni sulla stessa cella, entro 450 ms e pochi pixel = doppio clic */
+  let lastDown=null;
   box.addEventListener('pointerdown', e=>{
     if (e.target===ced) return;
     const td=e.target.closest('td[data-r]'), th=e.target.closest('th');
+    if (td && e.button===0 && !e.shiftKey){
+      const now=performance.now(), key=td.dataset.r+','+td.dataset.c;
+      /* stessa tabella: se nel frattempo il codice è cambiato (un comando, un'altra tabella) non è un doppio clic */
+      const dbl = lastDown && lastDown.key===key && lastDown.src===St.src && now-lastDown.t<450 && Math.abs(e.clientX-lastDown.x)<6 && Math.abs(e.clientY-lastDown.y)<6;
+      lastDown = dbl ? null : {t:now, x:e.clientX, y:e.clientY, key, src:St.src};
+      /* stopPropagation: la finestra della formula si chiude con un pointerdown fuori di lei, che sarebbe questo stesso */
+      if (dbl){ e.preventDefault(); e.stopPropagation(); dblAt(e.target, td); return; }
+    } else lastDown=null;
     if (editing && !e.target.closest('#celled')) closeEditor(true);
     St.lastPane='grid';
     if (td){ e.preventDefault(); box.focus({preventScroll:true}); select(+td.dataset.r, +td.dataset.c, e.shiftKey); dragging=true; box.setPointerCapture?.(e.pointerId); return; }
@@ -267,11 +278,15 @@ const View = (()=>{
     if (el && (+el.dataset.r!==St.sel.r2 || +el.dataset.c!==St.sel.c2)){ St.sel.r2=+el.dataset.r; St.sel.c2=+el.dataset.c; render(); syncRibbon(); }
   });
   box.addEventListener('pointerup', ()=>{ dragging=false; });
-  box.addEventListener('dblclick', e=>{
-    const td=e.target.closest('td[data-r]'); if (!td) return;
-    if (e.target.closest('.m')){ Formula.openFor(+td.dataset.r, +td.dataset.c, null, [...td.querySelectorAll('.m')].indexOf(e.target.closest('.m'))); return; }
+  /* doppio clic su una cella: sulla formula (o in una cella che è solo una formula) la finestra della formula, che porta
+     anche a Tavolo MathTeX; altrimenti il campo di modifica della cella */
+  function dblAt(target, td){
+    if (target.closest('.m')){ Formula.openFor(+td.dataset.r, +td.dataset.c, null, [...td.querySelectorAll('.m')].indexOf(target.closest('.m'))); return; }
+    /* una cella che è solo una formula: il doppio clic apre la formula anche fuori dal disegno (nello spazio intorno) */
+    const x=View.srcCell(+td.dataset.r, +td.dataset.c), t=x && x.cell ? St.src.slice(x.cell.cs, x.cell.ce).trim() : '';
+    if (/^\$[^$]+\$$/.test(t) || /^\\\([\s\S]*\\\)$/.test(t)){ Formula.openFor(+td.dataset.r, +td.dataset.c); return; }
     openEditor(+td.dataset.r, +td.dataset.c);
-  });
+  }
   box.addEventListener('focus', ()=>{ St.lastPane='grid'; });
 
   /* ---------- tastiera ----------

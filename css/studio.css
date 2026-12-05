@@ -1,5 +1,5 @@
 /* ============ TAVOLO STUDIO: la cornice con le schede degli editor ============
-   Stessi colori e caratteri dei quattro editor (vedi apps/*/css/style.css) */
+   Stessi colori e caratteri dei quattro editor (vedi apps/<nome>/css/style.css) */
 *,*::before,*::after{box-sizing:border-box}
 [hidden]{display:none!important}
 :root{
@@ -46,15 +46,16 @@ button{font:inherit;color:inherit;cursor:pointer}
 #s-theme:hover{border-color:var(--muted)}
 
 /* editor: un iframe per ciascuno, caricato la prima volta che serve */
-#frames{flex:1;position:relative;min-height:0}
+#work{flex:1;display:flex;min-height:0}
+#frames{flex:1;position:relative;min-height:0;min-width:0}
 #frames iframe{position:absolute;inset:0;width:100%;height:100%;border:0;background:var(--bg)}
 #frames iframe.off{visibility:hidden;pointer-events:none}
-#home:not([hidden])+#frames{display:none}
+#home:not([hidden])~#frames,#etx:not([hidden])~#frames{display:none}
 
 /* pagina iniziale */
-#home{flex:1;overflow:hidden auto;padding:48px 16px;display:flex;flex-direction:column;align-items:center}
-#home h1{margin:0 0 10px;font-family:var(--f-disp);font-style:italic;font-weight:600;font-size:38px}
-#home h1 b{font-family:var(--f-code);font-style:normal;font-size:24px;color:var(--accent);margin-left:4px}
+#home,#etx{flex:1;min-width:0;overflow:hidden auto;padding:48px 16px;display:flex;flex-direction:column;align-items:center}
+#home h1,#etx h1{margin:0 0 10px;font-family:var(--f-disp);font-style:italic;font-weight:600;font-size:38px}
+#home h1 b,#etx h1 b{font-family:var(--f-code);font-style:normal;font-size:24px;color:var(--accent);margin-left:4px}
 .lead{max-width:640px;margin:0 0 30px;text-align:center;color:var(--muted);font-size:15px}
 .cards{position:relative;isolation:isolate;display:grid;grid-template-columns:repeat(4,minmax(0,270px));gap:16px;width:100%;justify-content:center}
 /* dietro le schede, qualcosa che il vetro possa sfocare: griglia dei fogli, due curve e qualche simbolo */
@@ -72,7 +73,52 @@ button{font:inherit;color:inherit;cursor:pointer}
 .ct{font-family:var(--f-disp);font-style:italic;font-size:18px}
 .ct b{font-family:var(--f-code);font-style:normal;font-size:13px;color:var(--accent);margin-left:2px}
 .cd{color:var(--muted-g);font-size:13px}
+.cbadge{margin-top:auto;padding:2px 9px;border-radius:999px;border:1px solid color-mix(in srgb,var(--accent) 45%,transparent);color:var(--accent);font-size:11.5px;font-weight:600}
 .small{margin-top:28px;padding:7px 16px;border-radius:999px;color:var(--muted-g);font-size:12.5px;text-align:center;max-width:760px}
+
+/* Tavolo EditorTeX sul sito: che cos'è e «Scarica la versione desktop» (nell'app la scheda apre l'editor) */
+#etx .lead{margin-bottom:22px}
+.etx-shot{margin:0 0 24px;width:min(680px,100%);padding:10px;border-radius:22px}
+.etx-shot svg{display:block;width:100%;height:auto;font-family:var(--f-code);font-size:11px}
+.w-frame{fill:var(--panel)}
+.w-edge{fill:none;stroke:var(--line)}
+.w-code text{white-space:pre}
+.w-act{fill:var(--panel2)}
+.w-ico{fill:none;stroke:var(--muted);stroke-width:1.4}
+.w-on{fill:var(--sel)}
+.w-side{fill:color-mix(in srgb,var(--panel2) 60%,var(--panel))}
+.w-files text{fill:var(--muted);font-family:var(--f-ui);font-size:11.5px}
+.w-files .w-cur{fill:var(--accent);font-weight:600}
+.w-code text{fill:var(--ink)}
+.w-code .w-tab{font-family:var(--f-ui);font-weight:600;fill:var(--ink)}
+.w-n{fill:var(--muted)}
+.w-k{fill:var(--accent)}
+.w-m{fill:var(--sel)}
+.w-hl{fill:color-mix(in srgb,var(--sel) 14%,transparent);stroke:color-mix(in srgb,var(--sel) 50%,transparent)}
+.w-code .w-msg{fill:#2f9e6a;font-family:var(--f-ui)}
+.w-pdfbg{fill:var(--panel2)}
+.w-btn{fill:var(--accent);font-family:var(--f-ui);font-weight:600;font-size:12px}
+.w-page{fill:#fff;stroke:var(--line)}
+.w-page2{opacity:.85}
+.w-ptitle{fill:#2453c4}
+.w-pt{fill:#fff;font-family:var(--f-ui);font-weight:600;font-size:11px}
+.w-pp{fill:#1a2130;font-family:Georgia,serif;font-size:10.5px}
+.w-pf{fill:#1a2130;font-family:Georgia,serif;font-style:italic;font-size:13px}
+.w-pl{stroke:#9aa3b5;stroke-width:1}
+.etx-pts{max-width:680px;margin:0 0 22px;padding:0;list-style:none;display:grid;gap:10px}
+.etx-pts li{padding-left:18px;position:relative;color:var(--muted);font-size:14px}
+.etx-pts li::before{content:"";position:absolute;left:2px;top:.55em;width:7px;height:7px;border-radius:50%;background:var(--accent)}
+.etx-pts b{color:var(--ink);font-weight:600}
+.etx-pts code,.etx-soon code{font-family:var(--f-code);font-size:.92em}
+.etx-req,.etx-soon{max-width:680px;width:100%;min-width:0;padding:12px 18px;border-radius:18px;font-size:13.5px;color:var(--muted-g)}
+.etx-req h2{margin:0 0 4px;font-size:14px;color:var(--ink)}
+.etx-req p,.etx-soon p{margin:0}
+.etx-req a{color:var(--accent)}
+.etx-soon b{color:var(--ink)}
+.etx-soon pre{margin:8px 0 2px;padding:9px 12px;border-radius:10px;background:color-mix(in srgb,var(--ink) 7%,transparent);color:var(--ink);overflow-x:auto;font-size:12.5px;line-height:1.5}
+.etx-dl{display:inline-flex;align-items:center;gap:8px;margin:22px 0 14px;padding:10px 22px;border-radius:999px;background:var(--accent);color:var(--accent-ink);font-weight:600;font-size:15px;text-decoration:none;box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 4px 14px rgba(36,83,196,.35)}
+.etx-dl svg{width:17px;height:17px}
+.etx-dl:hover{filter:brightness(1.07)}
 
 @media (max-width:1180px){ .cards{grid-template-columns:repeat(2,minmax(0,300px))} }
 @media (max-width:760px){
@@ -81,12 +127,39 @@ button{font:inherit;color:inherit;cursor:pointer}
   .brand{font-size:15px}
   .tab{padding:4px 7px;font-size:13px}
   .tab svg{display:none}
-  #home{padding:28px 16px}
+  #home,#etx{padding:28px 16px}
 }
 /* telefono stretto: le quattro schede devono entrare accanto al nome */
 @media (max-width:480px){
   #bar{gap:4px}
   .brand{font-size:14px;padding:2px}
   .brand b{font-size:11px}
-  .tab{padding:4px 6px;font-size:12px;gap:4px}
+  .tab{padding:4px 4.5px;font-size:12px;gap:4px}
 }
+/* sotto i 400 px il nome si accorcia a «Tavolo» (resta il pulsante della pagina iniziale), così entra anche «EditorTeX» */
+@media (max-width:400px){ .brand b{display:none} }
+
+/* ---------- la cartella di lavoro (solo nell'app per PC, js/cartella.js) ---------- */
+#s-folder{width:34px;height:32px;border-radius:999px}
+#s-folder[aria-pressed="true"]{border-color:var(--accent);color:var(--accent)}
+#side{width:250px;flex:none;display:flex;flex-direction:column;margin:0 0 8px 8px;border-radius:16px;overflow:hidden}
+.side-h{display:flex;align-items:center;gap:7px;padding:9px 8px 7px 12px;font-weight:600;border-bottom:1px solid var(--line)}
+.side-h svg{width:15px;height:15px;flex:none;color:var(--accent)}
+#side-name{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pmin{display:flex;align-items:center;justify-content:center;width:24px;height:24px;padding:0;border:0;border-radius:6px;background:none;color:var(--muted-g)}
+.pmin svg{width:13px;height:13px}
+.pmin:hover{background:color-mix(in srgb,var(--ink) 8%,transparent);color:var(--ink)}
+#side-list{flex:1;overflow:auto;padding:6px 6px 10px}
+.sd-dir{padding:7px 8px 3px;font-size:11.5px;color:var(--muted-g);font-weight:600;letter-spacing:.2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sd-f{display:flex;align-items:center;gap:7px;width:100%;padding:4px 8px;border:0;border-radius:8px;background:none;text-align:left;font-size:13px;white-space:nowrap}
+.sd-f span{overflow:hidden;text-overflow:ellipsis}
+.sd-f i{flex:none;width:8px;height:8px;border-radius:2px;background:var(--line)}
+.sd-f.tex i{background:var(--accent)}
+.sd-f.img i{background:#2f9e6a}
+.sd-f.data i{background:#c08a1e}
+.sd-f:not(.go){color:var(--muted-g);cursor:default}
+.sd-f.go:hover{background:color-mix(in srgb,var(--ink) 7%,transparent)}
+.sd-f[aria-current="true"]{background:var(--accent);color:var(--accent-ink)}
+.sd-f[aria-current="true"] i{background:var(--accent-ink)}
+#side-note{margin:0;padding:8px 12px 12px;font-size:12px;color:var(--muted-g)}
+#side-note:empty{display:none}

@@ -151,7 +151,8 @@ function setSource(t, {record=true, caret=null, flash=null, coalesce=false, from
     if (caret!==null) ed.setSelectionRange(caret,caret); else ed.setSelectionRange(Math.min(a,t.length),Math.min(b,t.length));
     ed.scrollTop=sc;
   } else if (caret!==null) ed.setSelectionRange(caret,caret);
-  store.set('bm-src', t);
+  /* con un file della cartella aperto nell'app (19-cartella.js) il lavoro va sul disco, non nel browser */
+  if (!St.file) store.set('bm-src', t);
   St.flash = flash;
   clearTimeout(flashTimer); if (flash) flashTimer=setTimeout(()=>{ St.flash=null; for (const f of srcFns) f({from:'flash'}); }, 1400);
   for (const f of srcFns) f({from});

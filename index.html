@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Tavolo Studio</title>
-<meta name="description" content="Editor visuali per LaTeX nel browser: figure TikZ e pgfplots, formule, tabelle e presentazioni beamer, con il codice e la vista sincronizzati nei due sensi.">
+<meta name="description" content="Editor visuali per LaTeX nel browser: figure TikZ e pgfplots, formule e tabelle, con il codice e la vista sincronizzati nei due sensi. E Tavolo EditorTeX, l'editor LaTeX per il computer.">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -23,15 +23,25 @@
     <button class="tab" role="tab" data-app="tikz" aria-selected="false" title="Figure TikZ e pgfplots"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 13l5-8 3 5 4-7"/></svg>TikZ<i class="dot"></i></button>
     <button class="tab" role="tab" data-app="mathtex" aria-selected="false" title="Formule"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 3H4l4 5-4 5h8"/></svg>MathTeX<i class="dot"></i></button>
     <button class="tab" role="tab" data-app="tabletex" aria-selected="false" title="Tabelle"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2" y="3" width="12" height="10" rx="1"/><path d="M2 6.5h12M2 10h12M7 3v10"/></svg>TableTeX<i class="dot"></i></button>
-    <button class="tab" role="tab" data-app="beamer" aria-selected="false" title="Presentazioni beamer"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="1.5" y="2.5" width="13" height="8.5" rx="1"/><path d="M8 11v2.5M5 13.5h6"/></svg>Beamer<i class="dot"></i></button>
+    <button class="tab" role="tab" data-app="editortex" aria-selected="false" title="Editor LaTeX per il computer: cartella, codice e PDF"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M5.5 4.5L2 8l3.5 3.5M10.5 4.5L14 8l-3.5 3.5"/></svg>EditorTeX<i class="dot"></i></button>
+    <!-- Tavolo Beamer: niente scheda; resta raggiungibile da TavoloStudio.show('beamer') fino alla fase E6 di PIANO-EDITORTEX.md -->
+    <button class="tab" hidden role="tab" data-app="beamer" aria-selected="false" title="Presentazioni beamer"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="1.5" y="2.5" width="13" height="8.5" rx="1"/><path d="M8 11v2.5M5 13.5h6"/></svg>Beamer<i class="dot"></i></button>
   </nav>
   <span class="sp"></span>
+  <button class="tb glass" id="s-folder" hidden title="Cartella di lavoro: apri una cartella e lavora sui suoi file .tex" aria-label="Cartella di lavoro" aria-pressed="false"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 4h4l1.5 1.5H14V13H2z"/></svg></button>
   <button class="tb glass" id="s-theme" title="Tema chiaro/scuro (per tutti gli editor)" aria-label="Tema chiaro o scuro"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="8" cy="8" r="5.5"/><path d="M8 2.5v11A5.5 5.5 0 018 2.5z" fill="currentColor"/></svg></button>
 </header>
 
+<div id="work">
+<aside id="side" class="glass" hidden aria-label="File della cartella">
+  <div class="side-h"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 4h4l1.5 1.5H14V13H2z"/></svg><span id="side-name"></span>
+    <button class="pmin" id="side-close" title="Chiudi la cartella" aria-label="Chiudi la cartella"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 4l8 8M12 4l-8 8"/></svg></button></div>
+  <div id="side-list" role="tree"></div>
+  <p id="side-note"></p>
+</aside>
 <main id="home" hidden>
   <h1>Tavolo <b>Studio</b></h1>
-  <p class="lead">Quattro editor per LaTeX che funzionano nel browser, senza installare nulla: il codice a sinistra, la figura, la formula, la tabella o la slide a destra, sincronizzati nei due sensi.</p>
+  <p class="lead">Tre editor per LaTeX che funzionano nel browser, senza installare nulla: il codice a sinistra, la figura, la formula o la tabella a destra, sincronizzati nei due sensi. E un quarto, Tavolo EditorTeX, per scrivere documenti interi sul computer.</p>
   <div class="cards">
     <svg class="deco" aria-hidden="true" focusable="false" viewBox="0 0 1000 460" preserveAspectRatio="xMidYMid slice">
       <defs><pattern id="deco-grid" width="24" height="24" patternUnits="userSpaceOnUse"><path d="M24 0H0V24" fill="none" stroke="currentColor" stroke-width="1"/></pattern></defs>
@@ -56,16 +66,76 @@
       <span class="ct">Tavolo <b>TableTeX</b></span>
       <span class="cd">Tabelle: tabular, booktabs, longtable e tabularx come in un foglio di calcolo. Le formule delle celle si aprono in MathTeX.</span>
     </button>
-    <button class="card glass" data-app="beamer">
-      <span class="ci"><svg viewBox="0 0 40 30"><rect x="3" y="3" width="34" height="20" rx="2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M3 8h34" stroke="var(--accent)" stroke-width="3"/><path d="M20 23v4M14 27h12" stroke="currentColor" stroke-width="1.6"/><path d="M8 18l5-5 3 3 5-6" fill="none" stroke="var(--accent)" stroke-width="1.4"/></svg></span>
-      <span class="ct">Tavolo <b>Beamer</b></span>
-      <span class="cd">Presentazioni beamer: frame, colonne, blocchi e overlay. Dentro ci metti figure, formule e tabelle degli altri tre editor.</span>
+    <button class="card glass" data-app="editortex">
+      <span class="ci"><svg viewBox="0 0 40 30"><rect x="2" y="3" width="36" height="24" rx="2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M11 3v24M25 3v24" stroke="currentColor" stroke-width="1"/><path d="M14 9h7M14 13h5M14 17h8M14 21h4" stroke="var(--accent)" stroke-width="1.6"/><path d="M28 8h7M28 11.5h5M28 15h7" stroke="currentColor" stroke-width="1.2"/><path d="M4.5 8h4M4.5 11.5h4M4.5 15h3" stroke="currentColor" stroke-width="1.2"/></svg></span>
+      <span class="ct">Tavolo <b>EditorTeX</b></span>
+      <span class="cd">Per il computer: la cartella del progetto, il codice e il PDF vero, compilato con il tuo LaTeX. Formule, tabelle e figure si aprono negli altri tre editor.</span>
+      <span class="cbadge">Versione desktop</span>
     </button>
   </div>
   <p class="small glass">Ogni editor salva da solo il lavoro in questo browser. I file .tex si aprono con «Apri» o trascinandoli nella finestra.</p>
 </main>
 
+<main id="etx" hidden aria-labelledby="etx-h">
+  <h1 id="etx-h">Tavolo <b>EditorTeX</b></h1>
+  <p class="lead">Un editor LaTeX per il computer, nello stile di Visual Studio Code e Overleaf: per presentazioni, articoli, tesi, esercizi e progetti con più file.</p>
+  <figure class="etx-shot glass" aria-hidden="true">
+    <svg viewBox="0 0 640 300" focusable="false">
+      <defs><clipPath id="w-clip"><rect x="1" y="1" width="638" height="298" rx="14"/></clipPath></defs>
+      <g clip-path="url(#w-clip)">
+      <rect class="w-frame" x="1" y="1" width="638" height="298"/>
+      <rect class="w-act" x="1" y="1" width="34" height="298"/>
+      <g class="w-ico"><path d="M10 22h6l2 2h8v10H10z"/><path d="M11 50h14M11 55h14M11 60h14"/><path d="M11 98l5-8 3 5 5-8"/><path d="M24 118h-12l6 6-6 6h12"/><rect x="11" y="146" width="14" height="11" rx="1"/></g>
+      <circle class="w-on" cx="27" cy="117" r="3"/>
+      <rect class="w-side" x="35" y="1" width="120" height="298"/>
+      <g class="w-files"><text x="48" y="28">Fisica 3B</text><text x="48" y="54">▾ cap/</text><text x="62" y="72">uno.tex</text><text x="48" y="94">▾ img/</text><text x="62" y="112">logo.png</text><text class="w-cur" x="48" y="134">lezione.tex</text><text x="48" y="156">main.bib</text></g>
+      <g class="w-code">
+        <text x="168" y="28" class="w-tab">lezione.tex ●</text>
+        <text x="168" y="62"><tspan class="w-n">12</tspan>  <tspan class="w-k">\begin</tspan>{frame}{Il moto}</text>
+        <text x="168" y="82"><tspan class="w-n">13</tspan>    La legge oraria è</text>
+        <rect class="w-hl" x="216" y="89" width="166" height="19" rx="4"/>
+        <text x="168" y="102"><tspan class="w-n">14</tspan>    <tspan class="w-m">\[ s = \tfrac12 a t^2 \]</tspan></text>
+        <text x="168" y="122"><tspan class="w-n">15</tspan>    <tspan class="w-k">\begin</tspan>{tabular}{ll}</text>
+        <text x="168" y="142"><tspan class="w-n">16</tspan>      Tempo &amp; Spazio \\</text>
+        <text x="168" y="162"><tspan class="w-n">17</tspan>    <tspan class="w-k">\end</tspan>{tabular}</text>
+        <text x="168" y="182"><tspan class="w-n">18</tspan>  <tspan class="w-k">\end</tspan>{frame}</text>
+        <text x="168" y="282" class="w-msg">✓ compilato · 3 pagine</text>
+      </g>
+      <rect class="w-pdfbg" x="410" y="1" width="229" height="298" rx="0"/>
+      <text x="424" y="28" class="w-btn">▶ Compila</text>
+      <rect class="w-page" x="432" y="48" width="186" height="132" rx="3"/>
+      <rect class="w-ptitle" x="432" y="48" width="186" height="22" rx="3"/>
+      <text x="442" y="63" class="w-pt">Il moto</text>
+      <text x="442" y="92" class="w-pp">La legge oraria è</text>
+      <text x="525" y="116" class="w-pf" text-anchor="middle">s = ½at²</text>
+      <path class="w-pl" d="M450 138h150M450 152h150M450 166h150M525 132v40"/>
+      <rect class="w-page w-page2" x="432" y="192" width="186" height="96" rx="3"/>
+      </g>
+      <rect class="w-edge" x="1" y="1" width="638" height="298" rx="14"/>
+    </svg>
+  </figure>
+  <ul class="etx-pts">
+    <li><b>Cartella · codice · PDF.</b> A sinistra i file del progetto, al centro il codice, a destra il PDF vero, compilato con il LaTeX del computer. Un clic sul PDF porta alla riga del codice, e viceversa.</li>
+    <li><b>Un editor che capisce che cosa stai scrivendo.</b> Una formula si modifica in Tavolo MathTeX, una tabella in TableTeX, una figura in TikZ: la modifica torna nel codice al suo posto.</li>
+    <li><b>Qualsiasi <code>.tex</code>.</b> Presentazioni beamer, articoli, tesi, esercizi, progetti con più file e bibliografia.</li>
+  </ul>
+  <div class="etx-req glass">
+    <h2>Che cosa serve</h2>
+    <p>Un Mac con processore Apple (M1 o successivi) oppure un PC con Windows, e LaTeX installato: <a href="https://www.tug.org/mactex/" target="_blank" rel="noopener">MacTeX</a>, <a href="https://miktex.org/" target="_blank" rel="noopener">MiKTeX</a> o <a href="https://www.tug.org/texlive/" target="_blank" rel="noopener">TeX Live</a>. I documenti restano sul computer.</p>
+  </div>
+  <a class="etx-dl" id="etx-dl" href="https://github.com/giozoc/tavolo-studio/releases" target="_blank" rel="noopener"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M8 2v8.5M4.5 7L8 10.5 11.5 7M2.5 13.5h11"/></svg>Scarica la versione desktop</a>
+  <div class="etx-soon glass">
+    <p><b>In arrivo.</b> Gli installatori per Mac e Windows saranno sulla pagina delle versioni di GitHub. Intanto chi ha Node.js può provarla dal repository:</p>
+    <pre><code>git clone https://github.com/giozoc/tavolo-studio.git
+cd tavolo-studio/desktop
+npm install
+npm start</code></pre>
+  </div>
+</main>
+
 <div id="frames"></div>
+</div>
 <script src="js/studio.js?v=2026-12-01"></script>
+<script src="js/cartella.js?v=2026-12-01"></script>
 </body>
 </html>

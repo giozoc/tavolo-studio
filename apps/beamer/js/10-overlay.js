@@ -168,6 +168,7 @@ const Overlay = (()=>{
     apply($('slide'), step, info.steps);
     $('steps').querySelectorAll('.stp').forEach(b=>b.setAttribute('aria-pressed', String(String(St.step)===b.dataset.step)));
     updateStatus(); Select.place();
+    if (typeof PdfView!=='undefined') PdfView.sync();
   }
   $('steps').addEventListener('click', e=>{ const b=e.target.closest('.stp'); if (!b) return; go(b.dataset.step==='all' ? 'all' : +b.dataset.step); });
   /* frecce sinistra e destra tra i passi, quando il fuoco è sulla barra */

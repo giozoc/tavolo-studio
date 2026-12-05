@@ -246,7 +246,8 @@ Frames.onFrame(Render.draw);
 
 /* ---------- messaggi sotto il codice: errori del lettore e codice che la vista non mostra ---------- */
 function showMsgs(){
-  const doc=St.doc; const list=[...doc.issues];
+  const doc=St.doc; const pdf=typeof PdfView!=='undefined' ? PdfView.issues() : [];
+  const list=[...pdf, ...doc.issues];
   const raws=new Map(); for (const r of doc.raws) if (!raws.has(r.name)) raws.set(r.name, r);
   for (const [name, r] of raws) list.push({kind:'i', s:r.node.s, e:r.node.s, msg:`\\begin{${name}}: codice non mostrato nella slide (resta com'è)`});
   if (St.src.trim() && !doc.frames.length) list.push({kind:'i', s:0, e:0, msg:'nessun frame: serve \\begin{frame} … \\end{frame}'});
@@ -254,7 +255,9 @@ function showMsgs(){
   box.innerHTML = list.slice(0,30).map((x,k)=>`<div class="${x.kind}" data-k="${k}">r ${lineOf(St.src,x.s)} · ${esc(x.msg)}</div>`).join('');
   box.onclick = e=>{ const d=e.target.closest('[data-k]'); if (!d) return; const x=list[+d.dataset.k]; setCode(true); ed.focus(); ed.setSelectionRange(x.s, x.e); scrollEdTo(x.s); };
   const ne=doc.issues.filter(x=>x.kind==='e').length;
+  const ps=typeof PdfView!=='undefined' ? PdfView.status() : null;
   if (ne) setStatus(`${ne} ${ne===1?'errore':'errori'} nel sorgente`, 'err');
+  else if (ps) setStatus(ps[0], ps[1]);
   else setStatus(doc.frames.length ? `ok · anteprima ${Math.max(1,Math.round(doc.ms+Render.ms()))} ms` : 'pronto', 'ok');
 }
 let msgTimer=null;

@@ -1,0 +1,332 @@
+/* ============ TAVOLO STUDIO PER PC: il guscio (PIANO-COMPILAZIONE.md, strada A) ============
+   Fase A1: la finestra, il protocollo tavolo://, la sicurezza, il menu. Il lavoro salvato (localStorage dei quattro
+   editor) sta nella cartella dei dati dell'app (userData), che gli aggiornamenti dei contenuti non toccano.
+   Il frontend vede solo window.tavoloDesktop (preload.js); tutto il resto resta nel processo principale. */
+const { app, BrowserWindow, Menu, protocol, net, shell, ipcMain, session, dialog } = require('electron');
+const path = require('path');
+const fs = require('fs');
+const { pathToFileURL } = require('url');
+const content = require('./content');
+const tex = require('./compile');
+const folder = require('./folder');
+
+const SCHEME = 'tavolo', HOST = 'app';
+const ORIGIN = `${SCHEME}://${HOST}`;
+const HOME = `${ORIGIN}/index.html`;
+
+/* per le prove: una cartella dei dati a parte (così si controlla che il lavoro resti tra un avvio e l'altro) */
+if (process.env.TAVOLO_USERDATA) app.setPath('userData', path.resolve(process.env.TAVOLO_USERDATA));
+
+/* tavolo:// come un sito vero: origine propria, sicura, con fetch, CORS e localStorage */
+protocol.registerSchemesAsPrivileged([{ scheme: SCHEME, privileges: { standard: true, secure: true, supportFetchAPI: true, corsEnabled: true, stream: true } }]);
+
+const isOurs = u => { try { const x = new URL(u); return x.protocol === SCHEME + ':' && x.host === HOST; } catch (e) { return false; } };
+const isWeb = u => /^https?:\/\//i.test(u) || /^mailto:/i.test(u);
+
+const WEB_PREFS = {
+  preload: path.join(__dirname, 'preload.js'),
+  contextIsolation: true,
+  nodeIntegration: false,
+  sandbox: true,
+  webSecurity: true,
+  spellcheck: false,
+};
+
+function serve(){
+  const base = content.root(app);
+  protocol.handle(SCHEME, req => {
+    const u = new URL(req.url);
+    if (u.host !== HOST) return new Response('', { status: 404 });
+    const file = content.resolve(base, u.pathname);
+    if (!file) return new Response('Non trovato', { status: 404, headers: { 'content-type': 'text/plain; charset=utf-8' } });
+    return net.fetch(pathToFileURL(file).toString());
+  });
+}
+
+/* ogni finestra: niente navigazione fuori da tavolo://, i link esterni nel browser di sistema */
+function guard(wc){
+  wc.setWindowOpenHandler(({ url }) => {
+    if (isOurs(url)) return { action: 'allow', overrideBrowserWindowOptions: { width: 1280, height: 860, webPreferences: WEB_PREFS } };
+    if (isWeb(url)) shell.openExternal(url);
+    return { action: 'deny' };
+  });
+  wc.on('will-navigate', (e, url) => {
+    if (isOurs(url)) return;
+    e.preventDefault();
+    if (isWeb(url)) shell.openExternal(url);
+  });
+  wc.on('will-attach-webview', e => e.preventDefault());
+}
+
+function createWindow({ restore = false } = {}){
+  const win = new BrowserWindow({
+    width: 1440, height: 900, minWidth: 900, minHeight: 600,
+    title: 'Tavolo Studio',
+    backgroundColor: '#e9ecf1',
+    show: false,
+    webPreferences: WEB_PREFS,
+  });
+  win.once('ready-to-show', () => win.show());
+  /* la prima finestra riapre l'ultima cartella e l'ultimo file, come Visual Studio Code */
+  if (restore){ const u = settings().ultima; if (u && u.dir && fs.existsSync(u.dir)) openFolder(win, u.dir, { file: u.file || null }); }
+  win.loadURL(HOME);
+  return win;
+}
+
+/* ---------- il menu: Apri, Esporta, Presenta premono il pulsante dell'editor attivo (nel suo iframe) ---------- */
+const BUTTON = { open: 'b-open', export: 'b-export', present: 'b-present' };
+async function command(cmd, win = BrowserWindow.getFocusedWindow() || BrowserWindow.getAllWindows()[0]){
+  if (!win) return false;
+  const wc = win.webContents;
+  const main = wc.mainFrame;
+  /* l'editor attivo dello Studio; fuori dallo Studio (un editor da solo nella sua finestra) è la pagina stessa */
+  let active = await main.executeJavaScript(`(()=>{ const f=document.querySelector('#frames iframe:not(.off)'); return f ? f.dataset.app : (window.TavoloStudio ? '' : null); })()`);
+  if (cmd === 'present' && active !== 'beamer' && active !== null){
+    /* Presenta c'è solo in Beamer: si passa alla sua scheda e si aspetta che sia pronto */
+    await main.executeJavaScript(`window.TavoloStudio && TavoloStudio.show('beamer')`);
+    active = 'beamer';
+    for (let k = 0; k < 100; k++){
+      const ok = await main.executeJavaScript(`(()=>{ try { const f=TavoloStudio.frames.beamer; const d=f && f.contentDocument; return !!(d && d.readyState==='complete' && d.getElementById('b-present') && d.getElementById('b-present').onclick); } catch(e){ return false; } })()`);
+      if (ok) break;
+      await new Promise(r => setTimeout(r, 100));
+    }
+  }
+  let frame = main;
+  if (active){
+    frame = main.frames.find(f => { try { return new URL(f.url).pathname.startsWith(`/apps/${active}/`); } catch (e) { return false; } }) || null;
+    if (!frame) return false;
+  } else if (active === '') {
+    return false;   /* pagina iniziale dello Studio: nessun editor aperto */
+  }
+  /* con il gesto dell'utente: «Apri» deve poter aprire la finestra di scelta dei file */
+  return frame.executeJavaScript(`(()=>{ const b=document.getElementById(${JSON.stringify(BUTTON[cmd])}); if (!b || b.disabled) return false; b.click(); return true; })()`, true);
+}
+
+function menu(){
+  const mac = process.platform === 'darwin';
+  const tpl = [
+    ...(mac ? [{ label: 'Tavolo Studio', submenu: [
+      { role: 'about', label: 'Informazioni su Tavolo Studio' }, { type: 'separator' },
+      { role: 'hide', label: 'Nascondi Tavolo Studio' }, { role: 'hideOthers', label: 'Nascondi altre' }, { role: 'unhide', label: 'Mostra tutte' },
+      { type: 'separator' }, { role: 'quit', label: 'Esci da Tavolo Studio' }] }] : []),
+    { label: 'File', id: 'file', submenu: [
+      { id: 'open', label: 'Apri…', accelerator: 'CmdOrCtrl+O', click: () => command('open') },
+      { id: 'folder', label: 'Apri cartella…', accelerator: 'CmdOrCtrl+Shift+O', click: () => chooseFolder() },
+      { id: 'recent', label: 'Apri recenti', submenu: recentMenu() },
+      { id: 'reveal', label: process.platform === 'darwin' ? 'Mostra nel Finder' : 'Mostra nella cartella', click: () => reveal() },
+      { id: 'closefolder', label: 'Chiudi cartella', click: () => closeFolder(BrowserWindow.getFocusedWindow()) },
+      { type: 'separator' },
+      { id: 'export', label: 'Esporta…', click: () => command('export') },
+      { id: 'present', label: 'Presenta', click: () => command('present') },
+      { type: 'separator' },
+      { id: 'latex', label: 'Compilatore LaTeX…', click: () => latexDialog() },
+      ...(mac ? [] : [{ type: 'separator' }, { role: 'quit', label: 'Esci' }])] },
+    /* niente Annulla e Ripeti qui: Ctrl+Z e Ctrl+Y restano agli editor, che hanno la loro cronologia */
+    { label: 'Modifica', submenu: [
+      { role: 'cut', label: 'Taglia' }, { role: 'copy', label: 'Copia' }, { role: 'paste', label: 'Incolla' },
+      { role: 'selectAll', label: 'Seleziona tutto' }] },
+    { label: 'Vista', submenu: [
+      { id: 'reload', role: 'reload', label: 'Ricarica' },
+      { id: 'devtools', role: 'toggleDevTools', label: 'Strumenti per sviluppatori' },
+      { type: 'separator' },
+      { role: 'resetZoom', label: 'Dimensioni reali' }, { role: 'zoomIn', label: 'Ingrandisci' }, { role: 'zoomOut', label: 'Riduci' },
+      { type: 'separator' }, { role: 'togglefullscreen', label: 'Schermo intero' }] },
+    { label: 'Finestra', role: 'window', submenu: [
+      { role: 'minimize', label: 'Riduci a icona' }, { role: 'zoom', label: 'Ridimensiona' },
+      ...(mac ? [{ type: 'separator' }, { role: 'front', label: 'Porta tutto in primo piano' }] : [{ role: 'close', label: 'Chiudi' }])] },
+  ];
+  Menu.setApplicationMenu(Menu.buildFromTemplate(tpl));
+}
+
+/* ---------- impostazioni (nella cartella dei dati dell'app): per ora il pdflatex scelto a mano ---------- */
+const settingsFile = () => path.join(app.getPath('userData'), 'impostazioni.json');
+function settings(){ try { return JSON.parse(fs.readFileSync(settingsFile(), 'utf8')) || {}; } catch (e) { return {}; } }
+function saveSettings(s){ fs.mkdirSync(path.dirname(settingsFile()), { recursive: true }); fs.writeFileSync(settingsFile(), JSON.stringify(s, null, 2)); }
+
+/* ---------- pdflatex: si cerca una volta (e di nuovo a richiesta) ---------- */
+let engineP = null;
+function engine(again = false){
+  if (again || !engineP){
+    /* per le prove: TAVOLO_PDFLATEX=<percorso> usa solo quello, TAVOLO_PDFLATEX=none fa come se LaTeX non ci fosse */
+    const forced = process.env.TAVOLO_PDFLATEX;
+    engineP = forced === 'none' ? Promise.resolve(null) : forced ? tex.version(forced) : tex.find({ manual: settings().pdflatex || null });
+  }
+  return engineP;
+}
+const queues = new Map();   /* finestra (webContents) → coda: una compilazione alla volta */
+function queueFor(wc){
+  if (!queues.has(wc.id)){
+    queues.set(wc.id, new tex.Queue(async req => {
+      /* con una cartella aperta e il suo file: si compila lì (fase A2+); altrimenti in una cartella temporanea */
+      const ws = spaces.get(wc.id);
+      let where = null;
+      if (ws && req && req.file && req.file === ws.file){
+        try {
+          const b = folder.buildDir(ws.dir, ws.file, req.job);
+          where = { dir: b.dir, texDir: b.texDir, job: req.job === 'documento' ? folder.jobName(ws.file) : 'main', pdf: req.job === 'documento' ? b.pdf : null };
+        } catch (e) { return { ok: false, pdf: null, synctex: null, log: '', ms: 0, error: String(e.message) }; }
+      }
+      return tex.compile(req, await engine(), { folder: where });
+    }));
+    wc.once('destroyed', () => queues.delete(wc.id));
+  }
+  return queues.get(wc.id);
+}
+
+/* ---------- la cartella di lavoro (fase A2+): una per finestra ----------
+   spaces: webContents.id → {dir, file (rel) | null, watch, last: il testo del file come Tavolo l'ha letto o scritto}.
+   Al frontend arriva l'evento «tavolo:folder» {type:'state', state} (cartella aperta, chiusa, file scelto, elenco
+   cambiato) oppure {type:'changed', rel, text} (il file aperto è cambiato fuori da Tavolo). */
+const spaces = new Map();
+function stateOf(ws){
+  if (!ws) return null;
+  return { dir: ws.dir, name: path.basename(ws.dir), files: ws.files, truncated: ws.truncated, file: ws.file, text: ws.file ? ws.last : null };
+}
+function send(win, ev){ try { if (win && !win.isDestroyed()) win.webContents.send('tavolo:folder', ev); } catch (e) {} }
+function remember(dir, file){
+  const s = settings();
+  s.recenti = [dir, ...(s.recenti || []).filter(d => d !== dir)].slice(0, 8);
+  s.ultima = { dir, file: file || null };
+  saveSettings(s); menu();
+}
+async function openFolder(win, dir, { file = null } = {}){
+  if (!win) return null;
+  closeFolder(win, { silent: true });
+  const wcid = win.webContents.id;
+  const l = folder.list(dir);
+  const ws = { dir, file: null, last: null, files: l.files, truncated: l.truncated };
+  ws.watch = new folder.Watch(dir, {
+    onList: x => { ws.files = x.files; ws.truncated = x.truncated; send(win, { type: 'state', state: stateOf(ws) }); },
+    onFile: async rel => {
+      if (rel !== ws.file) return;
+      let t; try { t = await folder.read(dir, rel); } catch (e) { return; }
+      if (t !== ws.last){ ws.last = t; send(win, { type: 'changed', rel, text: t }); }
+    },
+  });
+  spaces.set(wcid, ws);
+  win.webContents.once('destroyed', () => { const w = spaces.get(wcid); if (w) w.watch.close(); spaces.delete(wcid); });
+  if (file && folder.resolve(dir, file)){ try { ws.last = await folder.read(dir, file); ws.file = file; } catch (e) {} }
+  remember(dir, ws.file);
+  win.setRepresentedFilename && win.setRepresentedFilename(dir);
+  win.setTitle(`${path.basename(dir)} — Tavolo Studio`);
+  send(win, { type: 'state', state: stateOf(ws) });   /* a una pagina che si sta ancora caricando non arriva: chiederà lo stato */
+  return stateOf(ws);
+}
+function closeFolder(win, { silent = false } = {}){
+  if (!win) return;
+  const ws = spaces.get(win.webContents.id); if (!ws) return;
+  ws.watch.close(); spaces.delete(win.webContents.id);
+  win.setRepresentedFilename && win.setRepresentedFilename('');
+  win.setTitle('Tavolo Studio');
+  if (!silent){ const s = settings(); delete s.ultima; saveSettings(s); send(win, { type: 'state', state: null }); }
+}
+async function chooseFolder(win = BrowserWindow.getFocusedWindow() || BrowserWindow.getAllWindows()[0]){
+  if (!win) return null;
+  /* per le prove: TAVOLO_FOLDER_PICK dà la cartella senza la finestra di scelta */
+  let dir = process.env.TAVOLO_FOLDER_PICK || null;
+  if (!dir){
+    const r = await dialog.showOpenDialog(win, { title: 'Apri cartella', properties: ['openDirectory', 'createDirectory'] });
+    if (r.canceled || !r.filePaths[0]) return null;
+    dir = r.filePaths[0];
+  }
+  return openFolder(win, dir);
+}
+function recentMenu(){
+  const r = (settings().recenti || []).filter(d => { try { return fs.statSync(d).isDirectory(); } catch (e) { return false; } });
+  if (!r.length) return [{ label: 'Nessuna cartella recente', enabled: false }];
+  return [...r.map(d => ({ label: d, click: () => openFolder(BrowserWindow.getFocusedWindow() || BrowserWindow.getAllWindows()[0], d) })),
+    { type: 'separator' }, { label: 'Svuota l\'elenco', click: () => { const s = settings(); s.recenti = []; saveSettings(s); menu(); } }];
+}
+function reveal(win = BrowserWindow.getFocusedWindow()){
+  const ws = win && spaces.get(win.webContents.id); if (!ws) return;
+  const abs = ws.file ? folder.resolve(ws.dir, ws.file) : null;
+  if (abs) shell.showItemInFolder(abs); else shell.openPath(ws.dir);
+}
+
+/* ---------- ponte con il frontend (preload.js) ---------- */
+function bridge(){
+  const ours = e => { if (!isOurs(e.senderFrame.url)) throw new Error('origine non ammessa'); };
+  ipcMain.handle('tavolo:info', async e => {
+    ours(e);
+    const en = await engine();
+    return { version: app.getVersion(), platform: process.platform, engine: en ? { path: en.path, version: en.version, miktex: en.miktex } : null };
+  });
+  ipcMain.handle('tavolo:compile', async (e, req) => {
+    ours(e);
+    return queueFor(e.sender).push(req);
+  });
+  const winOf = e => BrowserWindow.fromWebContents(e.sender);
+  const wsOf = e => spaces.get(e.sender.id) || null;
+  ipcMain.handle('tavolo:folder:state', e => { ours(e); return stateOf(wsOf(e)); });
+  ipcMain.handle('tavolo:folder:choose', async e => { ours(e); return chooseFolder(winOf(e)); });
+  ipcMain.handle('tavolo:folder:close', e => { ours(e); closeFolder(winOf(e)); return null; });
+  /* aprire un file della cartella: diventa il file della finestra; tutte le pagine lo sanno dall'evento */
+  ipcMain.handle('tavolo:folder:open', async (e, rel) => {
+    ours(e);
+    const ws = wsOf(e); if (!ws) throw new Error('Nessuna cartella aperta');
+    const text = await folder.read(ws.dir, rel);
+    ws.file = rel; ws.last = text; remember(ws.dir, rel);
+    send(winOf(e), { type: 'state', state: stateOf(ws) });
+    return stateOf(ws);
+  });
+  ipcMain.handle('tavolo:folder:closefile', e => {
+    ours(e);
+    const ws = wsOf(e); if (!ws) return null;
+    ws.file = null; ws.last = null; remember(ws.dir, null);
+    send(winOf(e), { type: 'state', state: stateOf(ws) });
+    return stateOf(ws);
+  });
+  ipcMain.handle('tavolo:folder:write', async (e, rel, text) => {
+    ours(e);
+    const ws = wsOf(e); if (!ws || rel !== ws.file) throw new Error('Non è il file aperto');
+    await folder.write(ws.dir, rel, text);
+    ws.last = String(text);
+    return { ok: true };
+  });
+}
+
+/* ---------- «Compilatore LaTeX…»: che cosa c'è, scelta a mano, ricerca di nuovo ---------- */
+async function latexDialog(win = BrowserWindow.getFocusedWindow()){
+  const en = await engine();
+  const detail = en
+    ? [`${en.version}`, en.path + (en.manual ? ' (scelto a mano)' : ''), '', ...tex.engineNotes(en)].join('\n')
+    : ['Tavolo non trova pdflatex: l\'anteprima HTML funziona come sempre, il PDF vero no.', '',
+       'Installa MiKTeX (miktex.org) o, su Mac, MacTeX (tug.org/mactex), poi «Cerca di nuovo».', 'Se è installato in un posto insolito, «Scegli pdflatex…».'].join('\n');
+  const buttons = ['Chiudi', 'Scegli pdflatex…', 'Cerca di nuovo'];
+  if (settings().pdflatex) buttons.push('Torna alla ricerca automatica');
+  const { response } = await dialog.showMessageBox(win, { type: en ? 'info' : 'warning', title: 'Compilatore LaTeX',
+    message: en ? 'pdflatex trovato' : 'pdflatex non trovato', detail, buttons, defaultId: 0, cancelId: 0, noLink: true });
+  if (response === 1){
+    const r = await dialog.showOpenDialog(win, { title: 'Scegli pdflatex', properties: ['openFile'],
+      filters: process.platform === 'win32' ? [{ name: 'pdflatex', extensions: ['exe'] }] : [] });
+    if (r.canceled || !r.filePaths[0]) return;
+    const v = await tex.version(r.filePaths[0]);
+    if (!v){ await dialog.showMessageBox(win, { type: 'error', title: 'Compilatore LaTeX', message: 'Questo file non risponde come pdflatex.', buttons: ['Chiudi'] }); return; }
+    saveSettings({ ...settings(), pdflatex: r.filePaths[0] });
+  } else if (response === 3){
+    const s = settings(); delete s.pdflatex; saveSettings(s);
+  } else if (response !== 2) return;
+  await engine(true);
+  /* le pagine cercano il compilatore all'avvio: si ricaricano (il lavoro è salvato) */
+  for (const w of BrowserWindow.getAllWindows()) w.webContents.reload();
+}
+
+app.setName('Tavolo Studio');
+app.on('web-contents-created', (e, wc) => guard(wc));
+app.whenReady().then(() => {
+  /* i permessi del browser: solo appunti e schermo intero (Presenta), solo per le nostre pagine */
+  session.defaultSession.setPermissionRequestHandler((wc, perm, cb, details) => {
+    cb(isOurs(details.requestingUrl || wc.getURL()) && ['clipboard-read', 'clipboard-sanitized-write', 'fullscreen'].includes(perm));
+  });
+  serve();
+  bridge();
+  engine();
+  /* per le prove: i download (il PDF di Esporta) vanno in una cartella, senza la finestra «Salva» */
+  if (process.env.TAVOLO_DOWNLOADS) session.defaultSession.on('will-download', (e, item) => item.setSavePath(path.join(process.env.TAVOLO_DOWNLOADS, item.getFilename())));
+  menu();
+  createWindow({ restore: true });
+  app.on('activate', () => { if (!BrowserWindow.getAllWindows().length) createWindow(); });
+});
+app.on('window-all-closed', () => { if (process.platform !== 'darwin') app.quit(); });
+
+module.exports = { command, ORIGIN, HOME, engine, latexDialog, openFolder, closeFolder, chooseFolder };

@@ -130,13 +130,17 @@ const TextEdit = (()=>{
   const SPECIAL=/[\\{}$%&#_^~]/;
   const escPlain = t => t.replace(/[\\{}$%&#_^~]/g, c=>({'\\':'\\textbackslash{}','~':'\\textasciitilde{}','^':'\\textasciicircum{}'})[c] || '\\'+c);
   function dedent(t){ const lines=t.split('\n'); if (lines.length<2) return t; const ind=Math.min(...lines.slice(1).filter(l=>l.trim()).map(l=>/^[ \t]*/.exec(l)[0].length)); return [lines[0], ...lines.slice(1).map(l=>l.slice(Math.min(ind, /^[ \t]*/.exec(l)[0].length)))].join('\n'); }
-  function start(el){
+  /* anchor: un rettangolo sullo schermo dove appoggiare il campo (la vista PDF, 18-pdfedit.js); allora si modifica
+     sempre il LaTeX del tratto, perché l'elemento della slide HTML sotto il PDF non si vede. Sul PDF il campo copre
+     tutte le righe del testo, va a capo da solo, è opaco e ha i caratteri grandi circa come la slide (font, in px);
+     Invio conferma come sempre (Ctrl+Invio per i testi su più righe del codice) */
+  function start(el, {anchor=null, font=null}={}){
     if (cur) finish(true);
     const s=+el.dataset.es, e=+el.dataset.ee; if (!(e>=s)) return;
     const text=St.src.slice(s,e); const multi=el.dataset.ml==='1';
     const indent=Model.indentAt(St.src, s);
     cur={el, s, e, text, multi, indent, orig:St.src};
-    if (!SPECIAL.test(text) && (multi || !text.includes('\n'))){
+    if (!anchor && !SPECIAL.test(text) && (multi || !text.includes('\n'))){
       cur.mode='plain';
       el.textContent = multi ? dedent(text) : text;
       el.classList.add('editing');
@@ -147,21 +151,28 @@ const TextEdit = (()=>{
       el.addEventListener('keydown', onKey); el.addEventListener('blur', onBlur);
     } else {
       cur.mode='code';
-      const box=document.createElement(multi?'textarea':'input'); box.id='inl'; box.className='glass'; box.spellcheck=false;
+      const wrap=!!anchor;
+      const box=document.createElement(multi||wrap?'textarea':'input'); box.id='inl'; box.className=wrap ? 'on-pdf' : 'glass'; box.spellcheck=false;
+      if (wrap) box.rows=1;
+      if (wrap && font) box.style.fontSize=Math.round(Math.min(22, Math.max(13, font)))+'px';
       box.setAttribute('aria-label', 'LaTeX del testo'+(multi?' (Ctrl+Invio per confermare)':' (Invio per confermare)'));
       box.value = multi ? dedent(text) : text;
-      $('stage').appendChild(box); place(box, el);
+      $('stage').appendChild(box); place(box, el, anchor);
+      if (wrap){ const grow=()=>{ box.style.height='auto'; box.style.height=Math.max(anchor.height+12, box.scrollHeight+2)+'px'; }; grow(); box.addEventListener('input', grow); }
       box.focus(); box.select();
       box.addEventListener('keydown', onKey); box.addEventListener('blur', onBlur);
       cur.box=box;
     }
     hint(multi ? 'Ctrl+Invio per confermare, Esc per annullare' : 'Invio per confermare, Esc per annullare', 2600);
   }
-  function place(box, el){
-    const st=$('stage'), sr=st.getBoundingClientRect(), r=el.getBoundingClientRect();
-    box.style.left=(r.left-sr.left+st.scrollLeft)+'px'; box.style.top=(r.top-sr.top+st.scrollTop)+'px';
-    box.style.width=Math.max(r.width, 260)+'px';
-    if (box.tagName==='TEXTAREA') box.style.height=Math.max(r.height, 80)+'px';
+  function place(box, el, anchor=null){
+    const st=$('stage'), sr=st.getBoundingClientRect(), r=anchor || el.getBoundingClientRect();
+    const w=Math.max(r.width, 260);
+    /* dentro la zona visibile: un testo vicino al bordo destro non fa uscire il campo */
+    const left=Math.max(st.scrollLeft+4, Math.min(r.left-sr.left+st.scrollLeft, st.scrollLeft+st.clientWidth-w-8));
+    box.style.left=left+'px'; box.style.top=(r.top-sr.top+st.scrollTop)+'px';
+    box.style.width=w+'px';
+    if (box.tagName==='TEXTAREA' && !anchor) box.style.height=Math.max(r.height, 80)+'px';
   }
   function onKey(e){
     e.stopPropagation();
