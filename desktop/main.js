@@ -424,6 +424,23 @@ function bridge(){
     return { ok: true, state: relist(e, ws) };
   });
   ipcMain.handle('tavolo:folder:build', async (e, rel) => { ours(e); return buildDocument(e.sender, String(rel || '')); });
+  /* fase E5: i .tex e i .bib della cartella, in sola lettura (etichette, voci della bibliografia, struttura): non
+     diventano file «aperti», quindi non si possono scrivere. known: {rel: mtime} già letti → tornano solo quelli cambiati */
+  ipcMain.handle('tavolo:folder:peek', async (e, rels, known) => {
+    ours(e);
+    const ws = wsOf(e); if (!ws) throw new Error('Nessuna cartella aperta');
+    const out = {}, k = known && typeof known === 'object' ? known : {};
+    for (const rel of (Array.isArray(rels) ? rels : []).slice(0, 400)){
+      const r = String(rel);
+      if (!/\.(tex|ltx|bib)$/i.test(r) || !ws.files.some(f => f.rel === r)) continue;
+      const abs = folder.resolve(ws.dir, r);
+      let st; try { st = abs && fs.statSync(abs); } catch (err) { st = null; }
+      if (!st || !st.isFile() || st.size > 2 * 1024 * 1024){ out[r] = null; continue; }
+      if (k[r] === st.mtimeMs) continue;
+      try { out[r] = { m: st.mtimeMs, text: await fs.promises.readFile(abs, 'utf8') }; } catch (err) { out[r] = null; }
+    }
+    return out;
+  });
   ipcMain.handle('tavolo:folder:openpdf', async (e, rel) => {
     ours(e);
     const ws = wsOf(e); if (!ws) throw new Error('Nessuna cartella aperta');

@@ -10,7 +10,8 @@
    Per Tavolo EditorTeX (PIANO-EDITORTEX.md, fase E1), più file aperti insieme: read(rel) → testo (e il file si osserva),
    save(rel, testo), forget(rel) quando la scheda si chiude; create(rel, 'file'|'dir'), rename(da, a), remove(rel) (nel
    cestino, dopo la conferma del sistema) → stato nuovo. Fase E2: build(rel) compila il documento con il motore delle
-   Preferenze (desktop/build.js) → {ok, pdf, log, blg, passes, …}; openPdf(rel) apre il PDF con il programma del sistema. prefs: get() → {engine, autoCompile}, set(patch), on(cb). */
+   Preferenze (desktop/build.js) → {ok, pdf, log, blg, passes, …}; openPdf(rel) apre il PDF con il programma del sistema. Fase E5: peek(rels, known) legge in sola lettura i .tex e i .bib
+   della cartella (solo quelli cambiati rispetto a known: {rel: mtime}) → {rel: {m, text} | null}. prefs: get() → {engine, autoCompile}, set(patch), on(cb). */
 const { contextBridge, ipcRenderer } = require('electron');
 
 contextBridge.exposeInMainWorld('tavoloDesktop', Object.freeze({
@@ -31,6 +32,7 @@ contextBridge.exposeInMainWorld('tavoloDesktop', Object.freeze({
     remove: rel => ipcRenderer.invoke('tavolo:folder:delete', String(rel)),
     build: rel => ipcRenderer.invoke('tavolo:folder:build', String(rel)),
     openPdf: rel => ipcRenderer.invoke('tavolo:folder:openpdf', String(rel)),
+    peek: (rels, known) => ipcRenderer.invoke('tavolo:folder:peek', (Array.isArray(rels) ? rels : []).map(String), known && typeof known === 'object' ? JSON.parse(JSON.stringify(known)) : {}),
     on: cb => {
       /* chi ascolta può essere un editor in un iframe che poi si ricarica: un errore non ferma gli altri */
       const h = (e, ev) => { try { cb(ev); } catch (err) {} };

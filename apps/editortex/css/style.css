@@ -89,6 +89,15 @@ body.resizing iframe,body.resizing #ed{pointer-events:none}
 #nofolder p{margin:0 0 12px}
 #nofolder .hint{margin-top:12px;font-size:12px}
 .soon{padding:14px;margin:0;color:var(--muted-g);font-size:13px}
+/* Struttura */
+#outline{flex:1;overflow:auto;padding:4px 4px 12px}
+.oi{display:block;width:100%;min-height:24px;padding:3px 8px;border:0;border-radius:7px;background:none;text-align:left;font-size:13px;line-height:1.3;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.oi:hover{background:var(--hover)}
+.oi[aria-current]{background:color-mix(in srgb,var(--accent) 16%,transparent)}
+.oi.part,.oi.chapter{font-weight:700}
+.oi.section{font-weight:600}
+.oi.subsubsection,.oi.frame{color:var(--muted-g)}
+.oi.frame::before{content:"▭ ";color:var(--muted)}
 
 /* pulsanti */
 .btn{display:inline-flex;align-items:center;gap:6px;padding:5px 12px;border:1px solid var(--line);border-radius:999px;background:var(--panel2);font-weight:500;white-space:nowrap}
@@ -201,3 +210,5 @@ dialog .acts{display:flex;justify-content:flex-end;margin-top:18px}
 
 #toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%) translateY(20px);opacity:0;pointer-events:none;padding:7px 16px;border-radius:999px;background:var(--ink);color:var(--bg);font-size:13px;transition:opacity .2s,transform .2s;max-width:80vw;text-align:center;z-index:60}
 #toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+/* il contenitore dei suggerimenti di Monaco, fuori dal pannello di vetro (03-editor.js) */
+#ed-over{position:absolute;top:0;left:0;width:0;height:0;z-index:50}

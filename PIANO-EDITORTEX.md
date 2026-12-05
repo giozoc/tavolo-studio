@@ -151,10 +151,10 @@ Sul sito la cartella `apps/editortex/` non si apre: la scheda dello Studio mostr
 - [x] Prove (senza la parte «dal PDF», rimandata con E3): per ciascun tipo di oggetto, dal cursore e dal PDF, modifica nell'altro editor che torna nel codice e nel PDF dopo la compilazione; la catena TableTeX → MathTeX (una formula dentro una tabella) partendo dall'EditorTeX.
 
 ### Fase E5 — Comodità da editor (facoltativa, una voce alla volta)
-- [ ] Completamento (con i suggerimenti di Monaco): comandi e ambienti LaTeX comuni, `\begin{…}` che chiude da solo, `\ref{`/`\eqref{` con le `\label` del progetto, `\cite{` con le voci dei `.bib`, `\includegraphics{` con le immagini della cartella.
-- [ ] **Struttura** del documento (parti, capitoli, sezioni, frame) in una scheda della barra laterale: un clic porta lì.
-- [ ] Piegatura degli ambienti, commenta/scommenta righe (Cmd+/), vai alla definizione di una `\label`.
-- [ ] Prove per ogni voce.
+- [x] Completamento (con i suggerimenti di Monaco): comandi e ambienti LaTeX comuni, `\begin{…}` che chiude da solo, `\ref{`/`\eqref{` con le `\label` del progetto, `\cite{` con le voci dei `.bib`, `\includegraphics{` con le immagini della cartella.
+- [x] **Struttura** del documento (parti, capitoli, sezioni, frame) in una scheda della barra laterale: un clic porta lì.
+- [x] Piegatura degli ambienti, commenta/scommenta righe (Cmd+/), vai alla definizione di una `\label`.
+- [x] Prove per ogni voce.
 
 ### Fase E6 — Via Tavolo Beamer
 - [ ] Si toglie `apps/beamer/` dopo aver spostato nell'EditorTeX quello che serve (sezione 2); si tolgono le sue voci da prove, GitHub Actions (`prove.yml`), README, `content.js` dell'app, controllo della versione dei file (`?v=`).

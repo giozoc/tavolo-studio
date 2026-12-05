@@ -2,7 +2,7 @@
 
 L'editor LaTeX per il computer della famiglia Tavolo, nello stile di Visual Studio Code e Overleaf. A sinistra c'è la cartella del progetto, al centro il codice e a destra il PDF compilato con il LaTeX del computer. Gira solo nell'app per PC (`desktop/`). Sul sito la scheda EditorTeX dello Studio mostra la pagina «Scarica la versione desktop», e aperto da solo `apps/editortex/index.html` rimanda lì.
 
-Il piano di lavoro è in [`PIANO-EDITORTEX.md`](../../PIANO-EDITORTEX.md). Fatte le fasi **E1** (cartella, schede e codice), **E2** (Compila: passaggi, bibliografia, PDF, errori e avvisi) ed **E4** (formule, tabelle e figure negli altri editor). La fase E3 (dal PDF al codice e ritorno, con SyncTeX) è rimandata.
+Il piano di lavoro è in [`PIANO-EDITORTEX.md`](../../PIANO-EDITORTEX.md). Fatte le fasi **E1** (cartella, schede e codice), **E2** (Compila: passaggi, bibliografia, PDF, errori e avvisi) **E4** (formule, tabelle e figure negli altri editor) ed **E5** (completamento, Struttura, piegatura, commenti, vai alla definizione). La fase E3 (dal PDF al codice e ritorno, con SyncTeX) è rimandata.
 
 ## Com'è fatto
 
@@ -19,7 +19,7 @@ Il piano di lavoro è in [`PIANO-EDITORTEX.md`](../../PIANO-EDITORTEX.md). Fatte
 ```
 
 - **Barra delle attività**: solo icone, ciascuna con il suo suggerimento e il nome per i lettori di schermo.
-  - In alto File e Struttura: un clic apre il pannello, un altro clic lo chiude. La Struttura arriva con la fase E5.
+  - In alto File e Struttura: un clic apre il pannello, un altro clic lo chiude.
   - Poi le icone di TikZ, MathTeX e TableTeX: si accendono quando il cursore è dentro l'oggetto giusto (vedi sotto).
   - In fondo ⚙, le Impostazioni.
 - **Barra dei file**: la cartella aperta, con le sottocartelle che si aprono e si chiudono. `.tavolo/` e i file nascosti non si vedono.
@@ -57,6 +57,20 @@ Il piano di lavoro è in [`PIANO-EDITORTEX.md`](../../PIANO-EDITORTEX.md). Fatte
   - Il ponte resta agganciato all'oggetto anche se intanto il codice intorno cambia: il tratto si segue con una decorazione di Monaco. Se la scheda del file si chiude, alla modifica successiva il file si riapre e l'oggetto si ritrova.
   - **«Fatto»** riporta all'EditorTeX con il cursore sull'oggetto. Da TableTeX una formula di una cella si apre ancora in MathTeX: la catena EditorTeX → TableTeX → MathTeX funziona come con Beamer.
   - Il doppio clic sull'oggetto nel PDF arriverà con la fase E3 (SyncTeX).
+- **Comodità da editor** (fase E5):
+  - **Completamento** con i suggerimenti di Monaco (`js/14-complete.js`). Scrivendo `\` compaiono i comandi comuni, con una riga che dice a cosa servono; quelli con argomenti arrivano con i posti da riempire, e Tab passa al successivo (`\frac{…}{…}`). Poi:
+    - `\begin{` propone gli ambienti; scegliendone uno arriva anche il suo `\end{…}`, con il cursore dentro (e il primo `\item` negli elenchi). Un `\begin{center}` scritto a mano si chiude da solo premendo Invio, se non è già chiuso;
+    - `\end{` propone l'ambiente ancora aperto;
+    - `\ref{`, `\eqref{`, `\cref{` e simili propongono le `\label` del progetto, anche dei file non aperti, con il file e la riga;
+    - `\cite{` (e `\citep`, `\textcite`…) propone le voci dei `.bib` della cartella, con autore e anno, anche dopo una virgola;
+    - `\includegraphics{` propone le immagini della cartella (non i PDF compilati dai `.tex`), `\input{` e `\include{` i `.tex`, con i percorsi letti dalla cartella del documento principale.
+
+    Nei commenti e nel testo normale non compare niente: niente parole del testo.
+  - **Struttura** (☰ nella barra delle attività, `js/15-outline.js`): parti, capitoli, sezioni, sottosezioni e frame del documento che si compila, anche dei file inclusi con `\input` e `\include`. Un clic porta lì; la voce in cui si trova il cursore è evidenziata. Si aggiorna mentre si scrive. Salta commenti e verbatim; di `\section[breve]{lungo}` mostra il titolo lungo, senza i comandi.
+  - **Piegatura** (`js/16-nav.js`): le frecce nel margine, al passaggio del mouse, piegano ogni ambiente (tranne `document`) e ogni sezione, fino alla successiva dello stesso livello.
+  - **Commenta/scommenta** le righe selezionate con `%`: Cmd/Ctrl+/ e Cmd/Ctrl+Maiusc+7, che sulla tastiera italiana è lo stesso tasto.
+  - **Vai alla definizione** (F12, Cmd/Ctrl+clic o il menu contestuale del codice): da `\ref{x}` alla `\label{x}`, anche in un altro file; da `\cite{x}` alla voce del `.bib`; da `\input{x}` e `\include{x}` al file.
+  - Le etichette, le voci dei `.bib` e la struttura le legge `js/10-index.js` (gira anche in Node). I file non aperti si leggono dal guscio con `folder.peek`, solo quando cambiano.
 - **Impostazioni** (⚙, o Preferenze… nel menu dell'app, Cmd/Ctrl+,):
   - il motore: pdfLaTeX, XeLaTeX o LuaLaTeX;
   - la compilazione automatica, spenta all'inizio.
@@ -82,8 +96,13 @@ apps/editortex/
   js/07-objects.js               # il lettore degli oggetti: formule, tabelle, figure (gira anche in Node)
   js/08-ponte.js                 # l'oggetto sotto il cursore, le icone, Cmd/Ctrl+E e il ponte con TikZ, MathTeX e TableTeX
   js/09-messages.js              # errori e avvisi: pannello, segni nel margine, conteggi
+  js/10-index.js                 # l'indice: etichette, voci dei .bib, struttura (gira anche in Node)
   js/11-settings.js              # Impostazioni
-  js/12-start.js                 # avvio
+  js/13-project.js               # il progetto: i testi dei file aperti e non, etichette, voci, immagini, percorsi
+  js/14-complete.js              # il completamento e la chiusura di \begin{…} con Invio
+  js/15-outline.js               # la Struttura
+  js/16-nav.js                   # piegatura, commenta/scommenta, vai alla definizione
+  js/19-start.js                 # avvio
 ```
 
 **Monaco in `vendor/`.** È la cartella `min/` del pacchetto npm `monaco-editor@0.58.0`, senza bundler. Si carica con il suo loader AMD, che Monaco dà per deprecato ma è la strada senza bundler scelta dal piano. Rispetto al pacchetto mancano due cose che l'EditorTeX non usa:
@@ -108,6 +127,7 @@ Dall'iframe, l'EditorTeX usa `parent.tavoloDesktop` (`desktop/preload.js`):
 - gli eventi `changed` e `removed` per ogni file aperto;
 - `folder.build(rel)`: compila il documento (`desktop/build.js`) e risponde con il PDF, il log, il `.blg`, i passaggi, l'errore e il consiglio;
 - `folder.openPdf(rel)`: apre il PDF della cartella con il programma del sistema;
+- `folder.peek(rels, noti)`: legge senza aprirli i `.tex`, `.ltx` e `.bib` della cartella (al massimo 2 MB l'uno) e risponde solo per quelli cambiati rispetto a `noti` (`{rel: mtime}`), per il completamento, la Struttura e Vai alla definizione;
 - `prefs.get()`, `prefs.set(patch)`, `prefs.on(cb)`.
 
 Nuovo file, Nuova cartella, Salva, Compila, «Apri l'oggetto nel suo editor» e Preferenze… del menu chiamano `EditorTeX.command(cmd)` nell'iframe (`desktop/main.js`).
@@ -117,7 +137,8 @@ Il ponte con gli altri editor passa dalla cornice dello Studio (`js/studio.js`),
 ## Prove
 
 ```bash
-cd desktop && npm test                        # tutte le prove dell'app, compresi tests/test_editortex.mjs, test_editortex_e2.mjs e test_editortex_e4.mjs
+cd desktop && npm test                        # tutte le prove dell'app, compresi tests/test_editortex.mjs, test_editortex_e2.mjs, test_editortex_e4.mjs e test_editortex_e5.mjs
+node tests/test_index.mjs                     # etichette, voci dei .bib e struttura (js/10-index.js)
 node tests/test_build.mjs                     # passaggi, bibliografia, limite di tempo e il lettore del log (compilazioni vere se c'è pdflatex)
 TAVOLO_APPUNTI=1 node tests/test_editortex.mjs  # anche Copia e Incolla (usa gli appunti veri, poi rimette il testo di prima)
 ```

@@ -24,6 +24,11 @@ const Editor = (() => {
   async function start(){
     monaco = await load();
     TavoloLatex.register(monaco);
+    /* i suggerimenti, i suggerimenti dei parametri e i messaggi al passaggio stanno fuori dal pannello: il vetro (backdrop-filter)
+       fa del pannello il riferimento delle posizioni «fixed», e Monaco li metterebbe spostati e tagliati al bordo */
+    const over = document.createElement('div');
+    over.className = 'monaco-editor'; over.id = 'ed-over';
+    document.body.appendChild(over);
     ed = monaco.editor.create($('ed'), {
       model: null,
       theme: Theme.dark() ? 'tavolo-scuro' : 'tavolo-chiaro',
@@ -39,8 +44,11 @@ const Editor = (() => {
       unicodeHighlight: { ambiguousCharacters: false, invisibleCharacters: true, nonBasicASCII: false },
       bracketPairColorization: { enabled: false },
       guides: { indentation: true, bracketPairs: false },
-      quickSuggestions: false, wordBasedSuggestions: 'off', suggestOnTriggerCharacters: false,
-      fixedOverflowWidgets: true,
+      /* i suggerimenti solo dove servono (14-complete.js): niente parole del testo */
+      quickSuggestions: { other: true, comments: false, strings: false }, wordBasedSuggestions: 'off', suggestOnTriggerCharacters: true,
+      suggest: { showWords: false, snippetsPreventQuickSuggestions: false }, tabCompletion: 'off',
+      folding: true, showFoldingControls: 'mouseover',
+      fixedOverflowWidgets: true, overflowWidgetsDomNode: over,
       padding: { top: 8, bottom: 8 },
       ariaLabel: 'Codice LaTeX',
     });
@@ -55,6 +63,8 @@ const Editor = (() => {
       Bus.emit('cursor', cur && cur.rel, e.position);
     });
     Bus.on('theme', d => monaco.editor.setTheme(d ? 'tavolo-scuro' : 'tavolo-chiaro'));
+    /* completamento, piegatura, definizioni (fase E5) si registrano qui */
+    Bus.emit('monaco', monaco, ed);
     addEventListener('beforeunload', () => { for (const t of tabs) if (t.dirty) flush(t); });
     /* lasciando la finestra o la scheda dello Studio il lavoro va subito sul disco */
     addEventListener('blur', () => flushAll());
