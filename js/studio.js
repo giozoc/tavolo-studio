@@ -108,8 +108,8 @@
      aperto). Le modifiche che tornano (tavolo:snippet; tavolo:formula di MathTeX per TableTeX) vanno solo all'editor
      che ha aperto quel ponte; «Fatto» (studio:done) riporta alla sua scheda, gli manda tavolo:done e riapre l'altro
      editor com'era, con il lavoro salvato prima. Possono esserci due ponti aperti alla volta (Beamer → TableTeX →
-     MathTeX). Si accettano solo messaggi della propria origine che vengono dai propri iframe. */
-  const ROUTES = {tabletex:['mathtex'], tikz:['mathtex'], beamer:['tikz','mathtex','tabletex']};
+     MathTeX, o EditorTeX → TableTeX → MathTeX). Si accettano solo messaggi della propria origine che vengono dai propri iframe. */
+  const ROUTES = {tabletex:['mathtex'], tikz:['mathtex'], beamer:['tikz','mathtex','tabletex'], editortex:['tikz','mathtex','tabletex']};
   const bridges = new Map();   /* id → {from, to} */
   const fromFrame = src => Object.keys(frames).find(k=>frames[k].contentWindow===src);
   const tab = app => document.querySelector(`.tab[data-app="${app}"]`);

@@ -34,7 +34,7 @@ Si passa da un editor all'altro con le schede in alto. Ciascun editor ha un indi
   * in **TableTeX**, «Apri in Tavolo MathTeX» porta la formula di una cella nella scheda MathTeX
   * in **TikZ**, sotto il testo di un nodo, «Apri in Tavolo MathTeX» apre la sua formula
   * l'altro editor ritrova poi il lavoro su cui stavi lavorando
-  * nell'**EditorTeX** (fase E4) la formula, la tabella o la figura sotto il cursore si apre nell'editor giusto e la modifica torna nel codice
+  * nell'**EditorTeX** la formula, la tabella o la figura sotto il cursore si apre nell'editor giusto (le icone ∿ Σ ▦ a sinistra, o Cmd/Ctrl+E) e ogni modifica torna nel codice
 - ogni editor **salva da solo** il proprio lavoro nel browser, con chiavi separate (`tz-`, `tl-`, `tt-`), così non si disturbano
 
 ---
@@ -63,17 +63,17 @@ Ogni editor salva in `localStorage` con il suo prefisso: `tz-` (TikZ), `tl-` (Ma
 
 ### Il ponte tra gli editor
 
-Un editor può aprire un oggetto in un altro: TableTeX apre le formule delle celle in MathTeX, Beamer apre figure, formule e tabelle delle slide in TikZ, MathTeX e TableTeX. Dentro lo Studio passa tutto dalla cornice; fuori dallo Studio si apre una finestra (`window.open`) e i messaggi vanno a `window.opener`.
+Un editor può aprire un oggetto in un altro: TableTeX apre le formule delle celle in MathTeX, EditorTeX (e Beamer, fino alla fase E6) apre figure, formule e tabelle del codice in TikZ, MathTeX e TableTeX. Dentro lo Studio passa tutto dalla cornice; fuori dallo Studio si apre una finestra (`window.open`) e i messaggi vanno a `window.opener`.
 
 ```text
 editor → Studio   {type:'studio:open', app, hash:'#<da>=<base64 di {id, tex, origin, where, …}>'}
-editor → Studio   {type:'tavolo:snippet', id, kind:'tikz'|'formula'|'tabella', tex}   (verso Beamer)
+editor → Studio   {type:'tavolo:snippet', id, kind:'tikz'|'formula'|'tabella', tex}   (verso EditorTeX e Beamer)
                   {type:'tavolo:formula', id, tex}                                  (MathTeX verso TableTeX e TikZ)
 editor → Studio   {type:'studio:done', id, app}   («Fatto»)
 Studio → editor   gli stessi messaggi, solo all'editor che ha aperto quel ponte; con «Fatto» anche {type:'tavolo:done', id}
 ```
 
-- Percorsi ammessi: TableTeX → MathTeX, TikZ → MathTeX, Beamer → TikZ, MathTeX e TableTeX. Lo Studio ricorda chi ha aperto ogni ponte (`id` → editor di partenza) e inoltra le risposte solo a quello, così possono esserci due ponti aperti insieme (Beamer → TableTeX → MathTeX).
+- Percorsi ammessi: TableTeX → MathTeX, TikZ → MathTeX, EditorTeX e Beamer → TikZ, MathTeX e TableTeX. Il frammento è `#editortex=…` (con il file in `where` e la riga in `line`) o `#beamer=…`. Lo Studio ricorda chi ha aperto ogni ponte (`id` → editor di partenza) e inoltra le risposte solo a quello, così possono esserci due ponti aperti insieme (EditorTeX → TableTeX → MathTeX).
 - «Fatto» riporta alla scheda di partenza e ricarica l'altro editor com'era: il lavoro che aveva salvato (`tz-src`, `tl-src`, `tt-src`, `tt-doc`) non viene toccato durante il ponte.
 - Si accettano solo messaggi della propria origine che vengono dai propri iframe (o dalla finestra aperta), con un `id` noto.
 

@@ -135,18 +135,20 @@ Sul sito la cartella `apps/editortex/` non si apre: la scheda dello Studio mostr
 - [x] Prove: compilazione vera (dove c'è pdflatex) di un documento con indice, riferimenti, bibliografia e un file incluso; errore nel file incluso con la riga giusta; limite di tempo.
 
 ### Fase E3 — SyncTeX nei due sensi
+*Rimandata* (dicembre 2026): per ora non si fa; si passa alla fase E4.
+
 - [ ] **Dal PDF al codice**: clic (o doppio clic) sul PDF → file e riga giusti, anche nei file inclusi, con la ricerca del testo sotto il mouse della fase C4+ per arrivare alla parola.
 - [ ] **Dal codice al PDF**: un tasto (e Cmd/Ctrl+clic nel codice) porta il PDF alla posizione del cursore e la evidenzia per un attimo.
 - [ ] Il lettore SyncTeX di Beamer, esteso a più file (la tabella `Input:` del `.synctex`) e ai percorsi in `.tavolo/`.
 - [ ] Prove: punti noti in un documento di più pagine e più file, nei due sensi.
 
 ### Fase E4 — L'editor intelligente: formule, tabelle, figure negli altri editor
-- [ ] Il lettore degli oggetti (da Beamer `02-scan.js`) lavora su tutto il documento: **formule** (`$…$`, `\(…\)`, `\[…\]`, `$$…$$`, `equation`, `align`, `gather`, `multline` e le versioni con `*`), **tabelle** (`tabular`, `tabularx`, `longtable`, `array`, con `table` intorno se c'è), **figure** (`tikzpicture`, `axis` di pgfplots, `circuitikz`).
-- [ ] Quando il **cursore** è dentro un oggetto: il suo tratto si evidenzia appena e nella **barra delle attività** si accende l'icona dell'editor giusto (∿ TikZ, Σ MathTeX, ▦ TableTeX); un clic lo apre. Senza oggetto sotto il cursore, il clic apre l'editor vuoto e il nuovo oggetto si inserisce al cursore. Decisione 6 per doppio clic e scorciatoia.
-- [ ] Il **ponte** (da Beamer `11-ponte.js`): l'oggetto si apre nell'editor giusto (decisione 7), **ogni modifica torna subito nel codice** al suo posto, «Fatto» riporta all'EditorTeX con il cursore sull'oggetto. Il ponte resta agganciato anche se intanto il codice intorno cambia.
-- [ ] Anche **dal PDF**: doppio clic su una formula, una tabella o una figura nel PDF → SyncTeX → oggetto → stesso ponte.
-- [ ] Il nome del ponte nei tre editor passa da `#beamer=` a `#editortex=` (il messaggio «Tabella del frame … in Tavolo Beamer» diventa «… in Tavolo EditorTeX, riga N»); le prove dei ponti dei tre editor si aggiornano.
-- [ ] Prove: per ciascun tipo di oggetto, dal cursore e dal PDF, modifica nell'altro editor che torna nel codice e nel PDF dopo la compilazione; la catena TableTeX → MathTeX (una formula dentro una tabella) partendo dall'EditorTeX.
+- [x] Il lettore degli oggetti (da Beamer `02-scan.js`) lavora su tutto il documento: **formule** (`$…$`, `\(…\)`, `\[…\]`, `$$…$$`, `equation`, `align`, `gather`, `multline` e le versioni con `*`), **tabelle** (`tabular`, `tabularx`, `longtable`, `array`, con `table` intorno se c'è), **figure** (`tikzpicture`, `axis` di pgfplots, `circuitikz`).
+- [x] Quando il **cursore** è dentro un oggetto: il suo tratto si evidenzia appena e nella **barra delle attività** si accende l'icona dell'editor giusto (∿ TikZ, Σ MathTeX, ▦ TableTeX); un clic lo apre. Senza oggetto sotto il cursore, il clic apre l'editor vuoto e il nuovo oggetto si inserisce al cursore. Decisione 6 per doppio clic e scorciatoia.
+- [x] Il **ponte** (da Beamer `11-ponte.js`): l'oggetto si apre nell'editor giusto (decisione 7), **ogni modifica torna subito nel codice** al suo posto, «Fatto» riporta all'EditorTeX con il cursore sull'oggetto. Il ponte resta agganciato anche se intanto il codice intorno cambia.
+- [ ] *Rimandata con la fase E3*: anche **dal PDF**, doppio clic su una formula, una tabella o una figura nel PDF → SyncTeX → oggetto → stesso ponte.
+- [x] Il nome del ponte nei tre editor passa da `#beamer=` a `#editortex=` (il messaggio «Tabella del frame … in Tavolo Beamer» diventa «… in Tavolo EditorTeX, riga N»); le prove dei ponti dei tre editor si aggiornano.
+- [x] Prove (senza la parte «dal PDF», rimandata con E3): per ciascun tipo di oggetto, dal cursore e dal PDF, modifica nell'altro editor che torna nel codice e nel PDF dopo la compilazione; la catena TableTeX → MathTeX (una formula dentro una tabella) partendo dall'EditorTeX.
 
 ### Fase E5 — Comodità da editor (facoltativa, una voce alla volta)
 - [ ] Completamento (con i suggerimenti di Monaco): comandi e ambienti LaTeX comuni, `\begin{…}` che chiude da solo, `\ref{`/`\eqref{` con le `\label` del progetto, `\cite{` con le voci dei `.bib`, `\includegraphics{` con le immagini della cartella.
@@ -180,8 +182,8 @@ Dal `PIANO-COMPILAZIONE.md`: **A4** (installatori `.dmg` per Mac Apple Silicon e
 3. **Motore.** *Deciso*: **pdflatex**; si cambia (xelatex, lualatex) dalle **Impostazioni / Preferenze** dell'app desktop.
 4. **File da compilare.** *Deciso*: il file **aperto**; con il tasto Compila si compila quello.
 5. **Bibliografia.** *Deciso*: **BibTeX o Biber automatici** (si capisce dal log e dal `.bcf`), con lo stesso limite di tempo e nella stessa cartella `.tavolo/`.
-6. **Come si aprono gli strumenti.** *Deciso*: **icone nella barra delle attività sul lato, solo icone, come in Visual Studio Code** (TikZ, MathTeX, TableTeX), che si accendono quando il cursore è dentro l'oggetto giusto. Proposta in più: doppio clic sull'oggetto nel PDF e scorciatoia Cmd/Ctrl+E.
-7. **Dove si apre TikZ / MathTeX / TableTeX nell'app.** Proposta: nella **sua scheda dello Studio**, come oggi con Beamer («Fatto» torna all'EditorTeX). In alternativa: in un pannello che copre per un momento il PDF.
+6. **Come si aprono gli strumenti.** *Deciso*: **icone nella barra delle attività sul lato, solo icone, come in Visual Studio Code** (TikZ, MathTeX, TableTeX), che si accendono quando il cursore è dentro l'oggetto giusto, e la scorciatoia **Cmd/Ctrl+E** (anche nel menu dell'app) per l'oggetto sotto il cursore. Il doppio clic sull'oggetto nel PDF è rimandato con la fase E3.
+7. **Dove si apre TikZ / MathTeX / TableTeX nell'app.** *Deciso*: nella **sua scheda dello Studio**, come oggi con Beamer; «Fatto» torna all'EditorTeX.
 8. **Chi usava Tavolo Beamer nel browser.** *Deciso*: **niente avviso** (non l'ha usato nessuno); Beamer si toglie e basta.
 9. **Ordine.** *Deciso*: **EditorTeX (E0–E4, E6) → A4 installatori → A3 aggiornamenti**; E5 quando si vuole.
 10. **«Scarica la versione desktop».** *Deciso*: porta alla pagina delle **Releases** di GitHub (dove la fase A4 mette `.dmg` ed `.exe`); finché non ci sono, la pagina dice «in arrivo» e spiega come provarla dal repository (`npm start`).

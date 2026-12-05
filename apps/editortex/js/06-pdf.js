@@ -157,5 +157,12 @@ const Pdf = (() => {
   new ResizeObserver(() => { if (zoom !== 'fit' || !pages) return; clearTimeout(rt); rt = setTimeout(() => { if (zoom === 'fit') setZoom('fit'); }, 120); }).observe(box);
   info();
 
-  return { show, clear, lib, pages: () => doc ? doc.numPages : 0, page: current, zoom: () => zoom, setZoom, where, shown: () => shown };
+  /* il testo del PDF, pagina per pagina (per le prove, e per la ricerca della fase E3) */
+  async function text(){
+    if (!doc) return '';
+    const out = [];
+    for (let i = 1; i <= doc.numPages; i++){ const c = await (await doc.getPage(i)).getTextContent(); out.push(c.items.map(x => x.str).join(' ')); }
+    return out.join('\n');
+  }
+  return { show, clear, lib, text, pages: () => doc ? doc.numPages : 0, page: current, zoom: () => zoom, setZoom, where, shown: () => shown };
 })();

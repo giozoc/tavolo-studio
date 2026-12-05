@@ -49,6 +49,7 @@ const Editor = (() => {
     ed.addCommand(K.CtrlCmd | C.KeyS, () => EditorTeX.command('save'));
     ed.addCommand(K.CtrlCmd | C.Enter, () => EditorTeX.command('compile'));
     ed.addCommand(K.CtrlCmd | C.Comma, () => EditorTeX.command('preferences'));
+    ed.addCommand(K.CtrlCmd | C.KeyE, () => EditorTeX.command('object'));   /* la formula, tabella o figura sotto il cursore */
     ed.onDidChangeCursorPosition(e => {
       $('st-pos').textContent = cur ? `Riga ${e.position.lineNumber}, colonna ${e.position.column}` : '';
       Bus.emit('cursor', cur && cur.rel, e.position);

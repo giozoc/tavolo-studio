@@ -2,7 +2,7 @@
 
 L'editor LaTeX per il computer della famiglia Tavolo, nello stile di Visual Studio Code e Overleaf. A sinistra c'è la cartella del progetto, al centro il codice e a destra il PDF compilato con il LaTeX del computer. Gira solo nell'app per PC (`desktop/`). Sul sito la scheda EditorTeX dello Studio mostra la pagina «Scarica la versione desktop», e aperto da solo `apps/editortex/index.html` rimanda lì.
 
-Il piano di lavoro è in [`PIANO-EDITORTEX.md`](../../PIANO-EDITORTEX.md). Fatte le fasi **E1** (cartella, schede e codice) ed **E2** (Compila: passaggi, bibliografia, PDF, errori e avvisi). Dal PDF al codice e ritorno (SyncTeX) arriva con la fase E3.
+Il piano di lavoro è in [`PIANO-EDITORTEX.md`](../../PIANO-EDITORTEX.md). Fatte le fasi **E1** (cartella, schede e codice), **E2** (Compila: passaggi, bibliografia, PDF, errori e avvisi) ed **E4** (formule, tabelle e figure negli altri editor). La fase E3 (dal PDF al codice e ritorno, con SyncTeX) è rimandata.
 
 ## Com'è fatto
 
@@ -20,7 +20,7 @@ Il piano di lavoro è in [`PIANO-EDITORTEX.md`](../../PIANO-EDITORTEX.md). Fatte
 
 - **Barra delle attività**: solo icone, ciascuna con il suo suggerimento e il nome per i lettori di schermo.
   - In alto File e Struttura: un clic apre il pannello, un altro clic lo chiude. La Struttura arriva con la fase E5.
-  - Poi le icone di TikZ, MathTeX e TableTeX, che dalla fase E4 si accendono quando il cursore è dentro l'oggetto giusto.
+  - Poi le icone di TikZ, MathTeX e TableTeX: si accendono quando il cursore è dentro l'oggetto giusto (vedi sotto).
   - In fondo ⚙, le Impostazioni.
 - **Barra dei file**: la cartella aperta, con le sottocartelle che si aprono e si chiudono. `.tavolo/` e i file nascosti non si vedono.
   - Un clic su un file di testo lo apre: `.tex`, `.bib`, `.sty`, `.cls`, `.csv` e simili.
@@ -48,6 +48,15 @@ Il piano di lavoro è in [`PIANO-EDITORTEX.md`](../../PIANO-EDITORTEX.md). Fatte
   - nella barra di stato i conteggi, che aprono e chiudono il pannello.
 
   Errori con `-file-line-error`; gli avvisi prendono il file dalla pila delle parentesi del log, come in latexmk. Un limite di TeX: una scatola troppo piena in un paragrafo che finisce dopo la fine di un file incluso con `\input` risulta nel file che lo include.
+- **Formule, tabelle e figure negli altri editor** (fase E4, decisioni 6 e 7):
+  - Il lettore degli oggetti (`js/07-objects.js`) trova nel file le **formule** (`$…$`, `$$…$$`, `\(…\)`, `\[…\]`, `equation`, `align`, `gather`, `multline`, `flalign`, `alignat` e le versioni con `*`), le **tabelle** (`tabular`, `tabularx`, `longtable`, `tblr`…, con `table` intorno se c'è) e le **figure** (`tikzpicture`, anche con un `axis` di pgfplots, `tikzcd`, `circuitikz`). Salta commenti, `\verb`, gli ambienti verbatim e il preambolo.
+  - Con il cursore dentro un oggetto il suo tratto si evidenzia appena e si accende l'icona dell'editor giusto: ∿ TikZ, Σ MathTeX, ▦ TableTeX. Con una formula dentro una tabella se ne accendono due.
+  - Un clic sull'icona apre l'oggetto in quell'editor, nella sua scheda dello Studio. **Cmd/Ctrl+E** apre l'oggetto più interno; nel menu File c'è anche la voce «Apri l'oggetto nel suo editor». La scorciatoia la tiene l'EditorTeX e non il menu dell'app, perché in TableTeX Cmd/Ctrl+E serve per la formula della cella.
+  - Senza oggetto sotto il cursore, l'icona apre l'editor vuoto e l'oggetto nuovo entra al cursore alla prima modifica. Una formula nuova va in display (`\[ … \]`) su una riga vuota e in linea (`$…$`) in mezzo al testo. Con «Fatto» senza aver scritto niente il codice non cambia.
+  - **Ogni modifica torna subito nel codice**, al suo posto, e si salva da sola (con la compilazione automatica, ricompila). Le formule arrivano a MathTeX senza delimitatori e senza gli spazi ai bordi, così gli a capo intorno restano; `align` e simili arrivano interi.
+  - Il ponte resta agganciato all'oggetto anche se intanto il codice intorno cambia: il tratto si segue con una decorazione di Monaco. Se la scheda del file si chiude, alla modifica successiva il file si riapre e l'oggetto si ritrova.
+  - **«Fatto»** riporta all'EditorTeX con il cursore sull'oggetto. Da TableTeX una formula di una cella si apre ancora in MathTeX: la catena EditorTeX → TableTeX → MathTeX funziona come con Beamer.
+  - Il doppio clic sull'oggetto nel PDF arriverà con la fase E3 (SyncTeX).
 - **Impostazioni** (⚙, o Preferenze… nel menu dell'app, Cmd/Ctrl+,):
   - il motore: pdfLaTeX, XeLaTeX o LuaLaTeX;
   - la compilazione automatica, spenta all'inizio.
@@ -70,6 +79,8 @@ apps/editortex/
   js/04-texlog.js                # il log di LaTeX e il .blg: errori e avvisi con file e riga (gira anche in Node)
   js/05-compile.js               # Compila: quale file, la compilazione automatica, com'è andata
   js/06-pdf.js                   # il PDF con pdf.js: pagine, zoom, pagina corrente, stesso punto dopo la ricompilazione
+  js/07-objects.js               # il lettore degli oggetti: formule, tabelle, figure (gira anche in Node)
+  js/08-ponte.js                 # l'oggetto sotto il cursore, le icone, Cmd/Ctrl+E e il ponte con TikZ, MathTeX e TableTeX
   js/09-messages.js              # errori e avvisi: pannello, segni nel margine, conteggi
   js/11-settings.js              # Impostazioni
   js/12-start.js                 # avvio
@@ -99,12 +110,14 @@ Dall'iframe, l'EditorTeX usa `parent.tavoloDesktop` (`desktop/preload.js`):
 - `folder.openPdf(rel)`: apre il PDF della cartella con il programma del sistema;
 - `prefs.get()`, `prefs.set(patch)`, `prefs.on(cb)`.
 
-Nuovo file, Nuova cartella, Salva, Compila e Preferenze… del menu chiamano `EditorTeX.command(cmd)` nell'iframe (`desktop/main.js`).
+Nuovo file, Nuova cartella, Salva, Compila, «Apri l'oggetto nel suo editor» e Preferenze… del menu chiamano `EditorTeX.command(cmd)` nell'iframe (`desktop/main.js`).
+
+Il ponte con gli altri editor passa dalla cornice dello Studio (`js/studio.js`), come per Beamer: `{type:'studio:open', app, hash:'#editortex=<base64 di {id, tex, origin, where, line, kind, mode}>'}`; le modifiche tornano come `tavolo:snippet` e «Fatto» come `tavolo:done`. Si accettano solo messaggi della propria origine, dalla cornice, con un `id` noto.
 
 ## Prove
 
 ```bash
-cd desktop && npm test                        # tutte le prove dell'app, compresi tests/test_editortex.mjs e test_editortex_e2.mjs
+cd desktop && npm test                        # tutte le prove dell'app, compresi tests/test_editortex.mjs, test_editortex_e2.mjs e test_editortex_e4.mjs
 node tests/test_build.mjs                     # passaggi, bibliografia, limite di tempo e il lettore del log (compilazioni vere se c'è pdflatex)
 TAVOLO_APPUNTI=1 node tests/test_editortex.mjs  # anche Copia e Incolla (usa gli appunti veri, poi rimette il testo di prima)
 ```

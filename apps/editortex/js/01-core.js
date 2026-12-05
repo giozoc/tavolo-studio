@@ -65,7 +65,8 @@ document.addEventListener('keydown', e => {
   if (!(e.metaKey || e.ctrlKey) || e.altKey) return;
   if (e.target.closest && e.target.closest('#ed')) return;   /* Monaco ha le sue (03-editor.js) */
   const k = e.key;
-  const cmd = k === 's' ? 'save' : k === 'Enter' ? 'compile' : k === ',' ? 'preferences' : (k === 'n' && !e.shiftKey) ? 'newfile' : null;
+  /* Cmd/Ctrl+E (l'oggetto sotto il cursore negli altri editor) non è nel menu dell'app: lì toglierebbe a TableTeX la sua */
+  const cmd = k === 's' ? 'save' : k === 'Enter' ? 'compile' : k === ',' ? 'preferences' : (k === 'n' && !e.shiftKey) ? 'newfile' : (k === 'e' && !e.shiftKey) ? 'object' : null;
   if (cmd && EditorTeX.command(cmd)) e.preventDefault();
 });
 
@@ -110,8 +111,7 @@ const Activity = (() => {
   }
   /* un clic sull'icona del pannello aperto lo chiude, come in Visual Studio Code */
   for (const b of document.querySelectorAll('#act [data-panel]')) b.onclick = () => show(panel === b.dataset.panel ? '' : b.dataset.panel);
-  /* TikZ, MathTeX, TableTeX: si accendono con l'oggetto sotto il cursore (fase E4); per ora lo dicono */
-  for (const b of document.querySelectorAll('#act .tool')) b.onclick = () => toast(`Presto: la ${b.dataset.tool === 'tikz' ? 'figura' : b.dataset.tool === 'mathtex' ? 'formula' : 'tabella'} sotto il cursore si aprirà in Tavolo ${b.dataset.tool === 'tikz' ? 'TikZ' : b.dataset.tool === 'mathtex' ? 'MathTeX' : 'TableTeX'}.`, 3200);
+  /* TikZ, MathTeX, TableTeX: si accendono con l'oggetto sotto il cursore e lo aprono (08-ponte.js) */
   /* frecce su e giù tra le icone */
   $('act').addEventListener('keydown', e => {
     if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;

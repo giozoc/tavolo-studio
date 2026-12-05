@@ -80,7 +80,7 @@ function createWindow({ restore = false } = {}){
    Nuovo file, Salva, Compila e Preferenze… sono di Tavolo EditorTeX (PIANO-EDITORTEX.md, fase E1): si passa alla sua
    scheda (Salva no: salva solo se l'EditorTeX è aperto) e si chiama EditorTeX.command(cmd) nel suo iframe. */
 const BUTTON = { open: 'b-open', export: 'b-export', present: 'b-present' };
-const ETX = new Set(['newfile', 'newdir', 'save', 'compile', 'preferences']);
+const ETX = new Set(['newfile', 'newdir', 'save', 'compile', 'preferences', 'object']);
 const etxFrame = main => main.frames.find(f => { try { return new URL(f.url).pathname.startsWith('/apps/editortex/'); } catch (e) { return false; } }) || null;
 async function editortex(cmd, win){
   const main = win.webContents.mainFrame;
@@ -137,6 +137,8 @@ function menu(){
       /* il salvataggio è automatico: Cmd+S salva subito, senza aspettare */
       { id: 'save', label: 'Salva', accelerator: 'CmdOrCtrl+S', click: () => command('save') },
       { id: 'compile', label: 'Compila', accelerator: 'CmdOrCtrl+Enter', click: () => command('compile') },
+      /* fase E4: Cmd/Ctrl+E lo tiene la pagina dell'EditorTeX, non il menu (in TableTeX serve per la formula della cella) */
+      { id: 'object', label: 'Apri l\'oggetto nel suo editor (Cmd/Ctrl+E)', click: () => command('object') },
       { type: 'separator' },
       { id: 'reveal', label: process.platform === 'darwin' ? 'Mostra nel Finder' : 'Mostra nella cartella', click: () => reveal() },
       { id: 'closefolder', label: 'Chiudi cartella', click: () => closeFolder(BrowserWindow.getFocusedWindow()) },
