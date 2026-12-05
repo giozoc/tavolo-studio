@@ -65,7 +65,17 @@
         <p id="empty-msg">Apri un file dalla barra a sinistra.</p>
       </div>
     </div>
-    <div id="status" role="status" aria-live="polite"><span id="st-msg"></span><span class="sp"></span><span id="st-pos"></span></div>
+    <!-- errori e avvisi della compilazione (fase E2) -->
+    <div id="msgs" hidden>
+      <div class="m-h" role="tablist" aria-label="Messaggi della compilazione">
+        <button class="m-tab" id="m-tab-err" role="tab" aria-selected="true">Errori <b>0</b></button>
+        <button class="m-tab" id="m-tab-warn" role="tab" aria-selected="false">Avvisi <b>0</b></button>
+        <span class="sp"></span>
+        <button class="pb" id="m-close" title="Chiudi i messaggi" aria-label="Chiudi i messaggi"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 4l8 8M12 4l-8 8"/></svg></button>
+      </div>
+      <div id="m-list" role="list"></div>
+    </div>
+    <div id="status"><button id="m-count" hidden title="Errori e avvisi (apri o chiudi)" aria-controls="msgs" aria-expanded="false"><i class="e" aria-hidden="true"></i><span id="m-err">0</span><i class="w" aria-hidden="true"></i><span id="m-warn">0</span></button><span id="st-msg" role="status" aria-live="polite"></span><span class="sp"></span><span id="st-pos"></span></div>
   </section>
   <div class="split" id="split-pdf" role="separator" aria-orientation="vertical" aria-label="Larghezza del PDF" tabindex="0"></div>
 
@@ -73,6 +83,14 @@
   <section id="right" class="glass sheet" aria-label="PDF">
     <div class="ph">
       <button class="btn primary" id="c-compile" disabled title="Compila (Cmd/Ctrl+Invio)"><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M4.5 3v10l8-5z"/></svg><span id="c-label">Compila</span></button>
+      <span id="c-state" hidden><i aria-hidden="true"></i>in compilazione…</span>
+      <span class="sp"></span>
+      <span id="p-page" aria-live="off" title="Pagina"></span>
+      <button class="pb" id="p-out" disabled title="Rimpicciolisci" aria-label="Rimpicciolisci"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 8h8"/></svg></button>
+      <button class="pb wide" id="p-zoom" disabled title="Zoom (un clic: 100%)">Larghezza</button>
+      <button class="pb" id="p-in" disabled title="Ingrandisci" aria-label="Ingrandisci"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 8h8M8 4v8"/></svg></button>
+      <button class="pb" id="p-fit" disabled aria-pressed="true" title="Adatta alla larghezza" aria-label="Adatta alla larghezza"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M2 8h12M2 8l2.5-2.5M2 8l2.5 2.5M14 8l-2.5-2.5M14 8l-2.5 2.5"/></svg></button>
+      <button class="pb" id="p-open" disabled title="Apri il PDF con il programma del sistema" aria-label="Apri il PDF"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M9 2.5h4.5V7M13.5 2.5L8 8M11.5 9.5v4h-9v-9h4"/></svg></button>
     </div>
     <div id="pdf"><p id="pdf-msg">Il PDF compilato si vedrà qui.</p></div>
   </section>
@@ -107,7 +125,10 @@
 <script src="js/01-core.js?v=2026-12-01"></script>
 <script src="js/02-files.js?v=2026-12-01"></script>
 <script src="js/03-editor.js?v=2026-12-01"></script>
+<script src="js/04-texlog.js?v=2026-12-01"></script>
 <script src="js/05-compile.js?v=2026-12-01"></script>
+<script src="js/06-pdf.js?v=2026-12-01"></script>
+<script src="js/09-messages.js?v=2026-12-01"></script>
 <script src="js/11-settings.js?v=2026-12-01"></script>
 <script src="js/12-start.js?v=2026-12-01"></script>
 </body>

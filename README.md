@@ -88,7 +88,7 @@ tavolo-studio/
 │   ├── tikz/               # Tavolo TikZ (con js/21-ponte.js e js/22-mathtex.js)
 │   ├── mathtex/            # Tavolo MathTeX (con js/11-ponte.js)
 │   ├── tabletex/           # Tavolo TableTeX (con js/14-ponte.js)
-│   ├── editortex/          # Tavolo EditorTeX, solo nell'app per PC (con Monaco in vendor/)
+│   ├── editortex/          # Tavolo EditorTeX, solo nell'app per PC (con Monaco e pdf.js in vendor/)
 │   └── beamer/             # Tavolo Beamer, senza scheda: esce con la fase E6
 ├── desktop/                # l'app per PC (Electron): guscio, compilazione, cartella di lavoro
 ├── tests/

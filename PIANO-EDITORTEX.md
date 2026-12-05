@@ -126,13 +126,13 @@ Sul sito la cartella `apps/editortex/` non si apre: la scheda dello Studio mostr
 - [x] Prove: Playwright con l'app vera in una cartella di prova (aprire, modificare, salvare, file esterni, schede).
 
 ### Fase E2 — Compila
-- [ ] Tasto **Compila** in alto sopra il PDF e scorciatoia **Cmd/Ctrl+Invio** (decisione 2). Si compila il **file aperto** (decisione 4).
-- [ ] **Compilazione automatica** (decisione 2), se è accesa nelle Impostazioni: si compila da sola poco dopo che si smette di scrivere (circa 1,5 s), **solo dopo la prima modifica** del file (aprire un file non lo compila); se una compilazione è già in corso, si aspetta che finisca e se ne fa una sola con l'ultima versione.
-- [ ] **Passaggi automatici** come `latexmk`: si ricompila finché il log chiede «Rerun» (al massimo 4 volte); se c'è una bibliografia si lancia **BibTeX o Biber** (decisione 5) e si ricompila. Motore: decisione 3 (**pdflatex**, oppure xelatex o lualatex scelti nelle Impostazioni; se il motore scelto non è installato, lo si dice con il consiglio di come installarlo).
-- [ ] PDF a destra con pdf.js: tutte le pagine, zoom, pagina corrente, e dopo la ricompilazione si resta nello stesso punto. Il PDF vecchio resta finché il nuovo non è pronto («in compilazione…»).
-- [ ] **Errori e avvisi**: dal `.log` (riusa `parseLog`) con **file e riga** anche nei file inclusi; segni nel margine del codice; pannello dei messaggi; avvisi utili (riferimenti indefiniti, overfull box) separati dagli errori. MiKTeX e i pacchetti mancanti: il consiglio della fase A2.
-- [ ] Il PDF accanto al `.tex` principale dopo ogni compilazione riuscita; «Apri il PDF» con il programma del sistema.
-- [ ] Prove: compilazione vera (dove c'è pdflatex) di un documento con indice, riferimenti, bibliografia e un file incluso; errore nel file incluso con la riga giusta; limite di tempo.
+- [x] Tasto **Compila** in alto sopra il PDF e scorciatoia **Cmd/Ctrl+Invio** (decisione 2). Si compila il **file aperto** (decisione 4).
+- [x] **Compilazione automatica** (decisione 2), se è accesa nelle Impostazioni: si compila da sola poco dopo che si smette di scrivere (circa 1,5 s), **solo dopo la prima modifica** del file (aprire un file non lo compila); se una compilazione è già in corso, si aspetta che finisca e se ne fa una sola con l'ultima versione.
+- [x] **Passaggi automatici** come `latexmk`: si ricompila finché il log chiede «Rerun» (al massimo 4 volte); se c'è una bibliografia si lancia **BibTeX o Biber** (decisione 5) e si ricompila. Motore: decisione 3 (**pdflatex**, oppure xelatex o lualatex scelti nelle Impostazioni; se il motore scelto non è installato, lo si dice con il consiglio di come installarlo).
+- [x] PDF a destra con pdf.js: tutte le pagine, zoom, pagina corrente, e dopo la ricompilazione si resta nello stesso punto. Il PDF vecchio resta finché il nuovo non è pronto («in compilazione…»).
+- [x] **Errori e avvisi**: dal `.log` (riusa `parseLog`) con **file e riga** anche nei file inclusi; segni nel margine del codice; pannello dei messaggi; avvisi utili (riferimenti indefiniti, overfull box) separati dagli errori. MiKTeX e i pacchetti mancanti: il consiglio della fase A2.
+- [x] Il PDF accanto al `.tex` principale dopo ogni compilazione riuscita; «Apri il PDF» con il programma del sistema.
+- [x] Prove: compilazione vera (dove c'è pdflatex) di un documento con indice, riferimenti, bibliografia e un file incluso; errore nel file incluso con la riga giusta; limite di tempo.
 
 ### Fase E3 — SyncTeX nei due sensi
 - [ ] **Dal PDF al codice**: clic (o doppio clic) sul PDF → file e riga giusti, anche nei file inclusi, con la ricerca del testo sotto il mouse della fase C4+ per arrivare alla parola.

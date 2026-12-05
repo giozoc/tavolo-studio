@@ -32,7 +32,7 @@ function newestDirs(base, sub){
   }
   return out;
 }
-function candidates(env = process.env){
+function candidates(env = process.env, exe = EXE){
   const dirs = [];
   for (const d of String(env.PATH || env.Path || '').split(path.delimiter)) if (d) dirs.push(d);
   if (process.platform === 'darwin'){
@@ -46,7 +46,7 @@ function candidates(env = process.env){
   } else {
     dirs.push(...newestDirs('/usr/local/texlive'), '/usr/bin', '/usr/local/bin');
   }
-  return [...new Set(dirs)].map(d => path.join(d, EXE));
+  return [...new Set(dirs)].map(d => path.join(d, exe));
 }
 const isFile = f => { try { return fs.statSync(f).isFile(); } catch (e) { return false; } };
 
@@ -59,9 +59,9 @@ function version(exe){
     });
   });
 }
-/* manual: il percorso scelto nelle impostazioni (vince, se funziona) */
-async function find({ manual = null, env = process.env } = {}){
-  const list = (manual ? [manual] : []).concat(candidates(env));
+/* manual: il percorso scelto nelle impostazioni (vince, se funziona); exe: un altro programma (xelatex, bibtex…) */
+async function find({ manual = null, env = process.env, exe = EXE } = {}){
+  const list = (manual ? [manual] : []).concat(candidates(env, exe));
   for (const exe of list){
     if (!isFile(exe)) continue;
     const v = await version(exe);
@@ -224,4 +224,4 @@ class Queue {
   }
 }
 
-module.exports = { find, candidates, version, compile, safeName, Queue, missingFiles, engineNotes, MIKTEX_HINT };
+module.exports = { find, candidates, version, compile, run, safeName, Queue, missingFiles, engineNotes, MIKTEX_HINT, WIN };

@@ -126,14 +126,58 @@ body.resizing iframe,body.resizing #ed{pointer-events:none}
 .et-logo b{font-family:var(--f-code);font-style:normal;font-size:16px;color:var(--accent);margin-left:2px}
 #status{flex:none;display:flex;gap:10px;align-items:center;min-height:26px;padding:3px 12px;border-top:1px solid var(--line);font-size:12px;color:var(--muted-g)}
 #status .sp{flex:1}
-#st-pos{font-family:var(--f-code);font-size:11.5px}
+#st-pos{flex:none;font-family:var(--f-code);font-size:11.5px;white-space:nowrap}
 /* il tratto dell'oggetto sotto il cursore (fase E4) */
 .et-obj{background:color-mix(in srgb,var(--sel) 7%,transparent)}
 
 /* PDF */
-#right .ph{padding-left:8px}
-#pdf{flex:1;min-height:0;overflow:auto;display:flex;align-items:center;justify-content:center;padding:20px;color:var(--muted-g);text-align:center;font-size:13px}
+#right .ph{padding-left:8px;gap:2px}
+#right .ph .sp{flex:1}
+#c-state{display:inline-flex;align-items:center;gap:6px;margin-left:8px;color:var(--muted-g);font-size:12px;white-space:nowrap}
+#c-state[hidden]{display:none}
+#c-state i{width:10px;height:10px;border-radius:50%;border:2px solid var(--accent);border-right-color:transparent;animation:et-spin .8s linear infinite}
+@keyframes et-spin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){#c-state i{animation:none}}
+#p-page{font-family:var(--f-code);font-size:11.5px;color:var(--muted-g);margin-right:4px;white-space:nowrap}
+.pb.wide{width:74px;padding:0 4px;font-size:11.5px;font-family:var(--f-code)}
+.pb[aria-pressed="true"]{color:var(--accent)}
+.pb:disabled{opacity:.4;pointer-events:none}
+#pdf{flex:1;min-height:0;overflow:auto;position:relative;display:flex;align-items:center;justify-content:center;padding:20px;color:var(--muted-g);text-align:center;font-size:13px;background:color-mix(in srgb,var(--panel2) 70%,transparent)}
 #pdf p{max-width:320px;margin:0}
+#pdf.has{display:block;padding:16px 0}
+.pages{display:flex;flex-direction:column;align-items:center;gap:12px;padding:0 16px}
+.pg{flex:none;background:#fff;box-shadow:0 1px 3px rgba(10,20,40,.18),0 4px 14px rgba(10,20,40,.08)}
+.pg canvas{display:block}
+#right.busy .pages{opacity:.88;transition:opacity .3s}
+
+/* errori e avvisi */
+#msgs{flex:none;display:flex;flex-direction:column;height:var(--msgs-h,170px);min-height:80px;max-height:50%;border-top:1px solid var(--line)}
+#msgs[hidden]{display:none}
+.m-h{flex:none;display:flex;align-items:center;gap:2px;padding:3px 6px 3px 8px;border-bottom:1px solid var(--line)}
+.m-h .sp{flex:1}
+.m-tab{padding:3px 10px;border:0;border-radius:7px;background:none;color:var(--muted-g);font-size:12.5px;font-weight:500}
+.m-tab b{font-weight:600;margin-left:3px}
+.m-tab:hover{background:var(--hover);color:var(--ink)}
+.m-tab[aria-selected="true"]{color:var(--ink);background:color-mix(in srgb,var(--accent) 12%,transparent)}
+#m-list{flex:1;overflow:auto;padding:4px}
+.m-none{margin:8px;color:var(--muted-g);font-size:12.5px}
+.m-it{display:flex;align-items:flex-start;gap:8px;width:100%;padding:4px 8px;border:0;border-radius:7px;background:none;text-align:left;font-size:12.5px;line-height:1.35}
+.m-it:hover:not(:disabled){background:var(--hover)}
+.m-it:disabled{opacity:1;cursor:default}
+.m-it i{flex:none;width:8px;height:8px;margin-top:5px;border-radius:50%;background:var(--warn)}
+.m-it.error i{background:var(--err)}
+.m-it.box i{background:var(--muted)}
+.m-tx{flex:1;min-width:0;overflow-wrap:anywhere}
+.m-tx code{display:block;margin-top:2px;font-family:var(--f-code);font-size:11.5px;color:var(--muted-g);white-space:pre-wrap}
+.m-at{flex:none;max-width:40%;font-family:var(--f-code);font-size:11.5px;color:var(--muted-g);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#m-count{display:inline-flex;align-items:center;gap:4px;padding:1px 6px;border:0;border-radius:6px;background:none;color:inherit;font-size:12px}
+#m-count[hidden]{display:none}
+#m-count:hover{background:var(--hover);color:var(--ink)}
+#m-count i{width:7px;height:7px;border-radius:50%;background:var(--warn)}
+#m-count i.e{background:var(--err)}
+#m-count span+i{margin-left:4px}
+#m-count.bad{color:var(--err)}
+#st-msg{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 
 /* Impostazioni */
 dialog{border:1px solid var(--line);border-radius:18px;padding:0;background:var(--panel);color:var(--ink);box-shadow:0 20px 60px rgba(8,16,36,.3);width:min(440px,calc(100vw - 40px))}

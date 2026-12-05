@@ -136,7 +136,8 @@ try {
   check('E1: la seconda scheda accanto alla prima', JSON.stringify(await f.evaluate(() => [...document.querySelectorAll('#tabs .tab')].map(t => t.dataset.rel))) === '["lezione.tex","cap/uno.tex"]');
   check('E1: un capitolo senza \\documentclass compila il documento: «Compila lezione.tex»', (await f.innerText('#c-label')) === 'Compila lezione.tex', await f.innerText('#c-label'));
   await menuClick(app, 'compile');
-  check('E1: Compila (Cmd/Ctrl+Invio) dice quale file compilerà (la compilazione vera arriva con la fase E2)', await until(() => f.evaluate(() => document.getElementById('pdf-msg').textContent.includes('lezione.tex')), 3000));
+  check('E2: Compila senza LaTeX nel computer: lo dice, con il consiglio di come installarlo', await until(() => f.evaluate(() => /pdflatex non trovato/.test(document.getElementById('pdf-msg').textContent) && /MiKTeX|MacTeX/.test(document.getElementById('pdf-msg').textContent) && Messages.errors() === 1), 5000),
+    await f.evaluate(() => document.getElementById('pdf-msg').textContent));
   await f.evaluate(() => { const ed = Editor.editor(); ed.setPosition({ lineNumber: 2, column: 1 }); ed.focus(); });
   await win.keyboard.type('Nuova riga. ');
   await f.evaluate(() => { for (let k = 0; k < 12; k++) Editor.editor().trigger('prova', 'undo'); });   /* Monaco annulla una parola alla volta; non va oltre l'apertura del file */

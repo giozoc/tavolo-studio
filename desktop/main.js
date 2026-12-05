@@ -9,6 +9,7 @@ const { pathToFileURL } = require('url');
 const content = require('./content');
 const tex = require('./compile');
 const folder = require('./folder');
+const build = require('./build');
 
 const SCHEME = 'tavolo', HOST = 'app';
 const ORIGIN = `${SCHEME}://${HOST}`;
@@ -217,6 +218,44 @@ function queueFor(wc){
   return queues.get(wc.id);
 }
 
+/* ---------- Tavolo EditorTeX (fase E2): il documento intero, con il motore delle Preferenze ----------
+   xelatex e lualatex si cercano accanto a pdflatex (la stessa distribuzione), poi nei posti soliti. Una compilazione
+   alla volta per finestra: chi arriva mentre un'altra lavora aspetta (l'EditorTeX ne chiede al massimo una in più). */
+const engines = new Map();
+async function engineFor(name){
+  const base = await engine();
+  if (name === 'pdflatex' || !ENGINES.includes(name)) return base;
+  if (process.env.TAVOLO_PDFLATEX === 'none') return null;
+  const key = name + '|' + (base && base.path || '');
+  if (!engines.has(key)) engines.set(key, (async () => { const p = build.findTool(name, base); return p ? tex.version(p) : null; })());
+  return engines.get(key);
+}
+const builds = new Map();   /* webContents.id → la promessa dell'ultima compilazione */
+function buildDocument(wc, rel){
+  const ws = spaces.get(wc.id);
+  const run = async () => {
+    if (!ws || spaces.get(wc.id) !== ws) return { ok: false, error: 'Nessuna cartella aperta' };
+    if (!/\.(tex|ltx)$/i.test(rel) || !ws.files.some(f => f.rel === rel)) return { ok: false, error: 'Non è un file .tex della cartella: ' + rel };
+    const p = prefs();
+    const eng = await engineFor(p.engine);
+    let b;
+    try { b = folder.buildDir(ws.dir, rel, 'documento'); } catch (e) { return { ok: false, error: String(e.message) }; }
+    const texRel = path.posix.dirname(rel) === '.' ? '' : path.posix.dirname(rel);
+    const subdirs = (ws.dirs || []).map(d => texRel ? (d.startsWith(texRel + '/') ? d.slice(texRel.length + 1) : null) : d).filter(Boolean);
+    const timeout = +process.env.TAVOLO_BUILD_TIMEOUT || 180000;
+    const r = await build.compileDocument({ dir: b.dir, texDir: b.texDir, main: path.posix.basename(rel), job: folder.jobName(rel), pdf: b.pdf,
+      subdirs, engine: eng, engineName: p.engine, timeout });
+    /* nel log i percorsi sono quelli veri (su macOS /private/var/… per /var/…): così diventano relativi alla cartella */
+    let root = ws.dir; try { root = fs.realpathSync(ws.dir); } catch (e) {}
+    return { ...r, rel, engineName: p.engine, engine: eng ? eng.version : null, root, texRel,
+      pdfRel: (texRel ? texRel + '/' : '') + path.basename(b.pdf), files: ws.files.map(f => f.rel) };
+  };
+  const prev = builds.get(wc.id) || Promise.resolve();
+  const next = prev.then(run, run).catch(e => ({ ok: false, error: String(e && e.message || e) }));
+  builds.set(wc.id, next);
+  return next;
+}
+
 /* ---------- la cartella di lavoro (fase A2+): una per finestra ----------
    spaces: webContents.id → {dir, file (rel) | null, watch, last: il testo del file come Tavolo l'ha letto o scritto}.
    Al frontend arriva l'evento «tavolo:folder» {type:'state', state} (cartella aperta, chiusa, file scelto, elenco
@@ -381,6 +420,17 @@ function bridge(){
     for (const r of [...ws.texts.keys()]) if (r === rel || r.startsWith(rel + '/')) ws.texts.delete(r);
     if (ws.file && (ws.file === rel || ws.file.startsWith(rel + '/'))){ ws.file = null; ws.last = null; }
     return { ok: true, state: relist(e, ws) };
+  });
+  ipcMain.handle('tavolo:folder:build', async (e, rel) => { ours(e); return buildDocument(e.sender, String(rel || '')); });
+  ipcMain.handle('tavolo:folder:openpdf', async (e, rel) => {
+    ours(e);
+    const ws = wsOf(e); if (!ws) throw new Error('Nessuna cartella aperta');
+    const abs = folder.resolve(ws.dir, String(rel || ''));
+    if (!abs || !/\.pdf$/i.test(abs) || !fs.existsSync(abs)) return { ok: false, error: 'Il PDF non c\'è ancora: compila prima' };
+    /* per le prove: TAVOLO_NOOPEN dice solo quale file aprirebbe */
+    if (process.env.TAVOLO_NOOPEN) return { ok: true, path: abs };
+    const err = await shell.openPath(abs);
+    return err ? { ok: false, error: err } : { ok: true, path: abs };
   });
   ipcMain.handle('tavolo:prefs:get', e => { ours(e); return prefs(); });
   ipcMain.handle('tavolo:prefs:set', (e, patch) => { ours(e); return setPrefs(patch); });

@@ -2,19 +2,19 @@
 
 L'editor LaTeX per il computer della famiglia Tavolo, nello stile di Visual Studio Code e Overleaf. A sinistra c'è la cartella del progetto, al centro il codice e a destra il PDF compilato con il LaTeX del computer. Gira solo nell'app per PC (`desktop/`). Sul sito la scheda EditorTeX dello Studio mostra la pagina «Scarica la versione desktop», e aperto da solo `apps/editortex/index.html` rimanda lì.
 
-Il piano di lavoro è in [`PIANO-EDITORTEX.md`](../../PIANO-EDITORTEX.md). Questa è la fase **E1**: cartella, schede e codice. La compilazione vera arriva con la fase E2.
+Il piano di lavoro è in [`PIANO-EDITORTEX.md`](../../PIANO-EDITORTEX.md). Fatte le fasi **E1** (cartella, schede e codice) ed **E2** (Compila: passaggi, bibliografia, PDF, errori e avvisi). Dal PDF al codice e ritorno (SyncTeX) arriva con la fase E3.
 
 ## Com'è fatto
 
 ```text
 ┌────┬──────────────┬──────────────────────────────┬────────────────────────┐
-│ 🗀 │ Fisica 3B    │ lezione.tex ●  uno.tex       │ ▶ Compila lezione.tex  │
+│ 🗀 │ Fisica 3B    │ lezione.tex ●  uno.tex       │ ▶ Compila  1/4 − + ⤢   │
 │ ☰  │ ▾ cap/       │──────────────────────────────│                        │
-│────│   uno.tex    │ 12  \begin{frame}{Il moto}   │   (il PDF, fase E2)    │
+│────│   uno.tex    │ 12  \begin{frame}{Il moto}   │   (il PDF, pdf.js)     │
 │ ∿  │ lezione.tex  │ 13    \[ s = \tfrac12 at^2 \] │                        │
 │ Σ  │ main.bib     │                              │                        │
-│ ▦  │              │──────────────────────────────│                        │
-│ ⚙  │              │ Riga 13, colonna 7           │                        │
+│ ▦  │              │ Errori 1 · Avvisi 2          │                        │
+│ ⚙  │              │ ●1 ●2 Compilato · Riga 13    │                        │
 └────┴──────────────┴──────────────────────────────┴────────────────────────┘
 ```
 
@@ -33,9 +33,21 @@ Il piano di lavoro è in [`PIANO-EDITORTEX.md`](../../PIANO-EDITORTEX.md). Quest
   - Il testo si salva da solo sul disco poco dopo l'ultima battitura; Cmd/Ctrl+S salva subito.
   - Se un file aperto cambia fuori da Tavolo (un altro editor, Git), si ricarica cambiando solo il tratto diverso, così il cursore resta dov'è. Se lo stavi modificando, resta la versione di Tavolo.
   - Ricerca e sostituzione di Monaco, in italiano. La minimappa è spenta.
-- **Compila** (Cmd/Ctrl+Invio, decisione 4): si compila il file aperto, se ha `\documentclass`.
-  - Un capitolo incluso con `\input` compila l'ultimo documento compilato o aperto nella stessa cartella, e il tasto lo dice: «Compila lezione.tex».
-  - In questa fase il tasto dice solo quale file compilerebbe.
+- **Compila** (il tasto sopra il PDF, Cmd/Ctrl+Invio o il menu File, decisioni 2 e 4): si compila il file aperto, se ha `\documentclass`.
+  - Un capitolo incluso con `\input` o `\include` compila l'ultimo documento compilato o aperto nella stessa cartella, e il tasto lo dice: «Compila lezione.tex».
+  - Prima si salvano i file modificati. Durante la compilazione accanto al tasto c'è «in compilazione…» e il PDF di prima resta finché il nuovo non è pronto.
+  - **I passaggi** li fa il guscio (`desktop/build.js`), come `latexmk`: si ricompila finché il log chiede «Rerun» o cambiano `.aux`, `.toc` e simili (al massimo 4 volte in più). Se il documento ha una bibliografia, si lancia **BibTeX** (o **Biber**, se c'è il `.bcf` di biblatex), ma solo quando cambiano le citazioni o i `.bib` (decisione 5).
+  - **Il motore** è quello delle Impostazioni (decisione 3): pdfLaTeX, XeLaTeX o LuaLaTeX. Se manca lo si dice, con il consiglio di come installarlo; lo stesso per BibTeX, Biber e i pacchetti che MiKTeX o TeX Live non hanno.
+  - Come nella fase A2: niente shell escape, letture e scritture solo nella cartella (`openin_any=p`, `openout_any=p`), limite di 3 minuti. I file di lavoro stanno in `.tavolo/<nome>/documento/` accanto al `.tex`; il PDF riuscito si copia accanto al `.tex`.
+  - Nella barra di stato com'è andata: «Compilato in 0,8 s · 4 passaggi (pdflatex, bibtex) · salvato lezione.pdf».
+- **Compilazione automatica** (Impostazioni, spenta all'inizio): circa 1,5 s dopo l'ultima battitura, solo dopo una modifica (aprire un file non compila). Se ne arriva una mentre un'altra lavora, alla fine se ne fa una sola con il testo più recente.
+- **Il PDF** a destra, con [pdf.js](https://mozilla.github.io/pdf.js/) 6.5.438: tutte le pagine (si disegnano quelle vicine a ciò che si vede), la pagina corrente («2 / 4»), zoom (−, +, un clic sulla percentuale per il 100%, «Larghezza» per seguire il pannello, Cmd/Ctrl+rotella). Dopo una ricompilazione si resta nello stesso punto. **Apri il PDF** (↗) lo apre con il programma del sistema.
+- **Errori e avvisi** dal `.log` e dal `.blg` (`js/04-texlog.js`), con file e riga anche nei file inclusi:
+  - nel pannello sotto il codice, con gli errori separati dagli avvisi (riferimenti e citazioni indefiniti, scatole troppo piene o vuote, avvisi dei pacchetti, BibTeX e Biber); un clic apre il file alla riga giusta. Con un errore il pannello si apre da solo;
+  - nel margine del codice (rosso gli errori, giallo gli avvisi, blu le scatole);
+  - nella barra di stato i conteggi, che aprono e chiudono il pannello.
+
+  Errori con `-file-line-error`; gli avvisi prendono il file dalla pila delle parentesi del log, come in latexmk. Un limite di TeX: una scatola troppo piena in un paragrafo che finisce dopo la fine di un file incluso con `\input` risulta nel file che lo include.
 - **Impostazioni** (⚙, o Preferenze… nel menu dell'app, Cmd/Ctrl+,):
   - il motore: pdfLaTeX, XeLaTeX o LuaLaTeX;
   - la compilazione automatica, spenta all'inizio.
@@ -54,7 +66,11 @@ apps/editortex/
   js/01-core.js                  # app, memoria (et-), avvisi, tema, divisori, barra delle attività, comandi del menu
   js/02-files.js                 # barra dei file: albero, nuovo, rinomina, elimina, menu contestuale
   js/03-editor.js                # Monaco: modelli per file, schede, salvataggio automatico, cambiamenti esterni
-  js/05-compile.js               # quale file si compila (il tasto Compila)
+  vendor/pdfjs-dist-6.5.438/     # pdf.min.mjs e pdf.worker.min.mjs di pdfjs-dist, con LICENSE
+  js/04-texlog.js                # il log di LaTeX e il .blg: errori e avvisi con file e riga (gira anche in Node)
+  js/05-compile.js               # Compila: quale file, la compilazione automatica, com'è andata
+  js/06-pdf.js                   # il PDF con pdf.js: pagine, zoom, pagina corrente, stesso punto dopo la ricompilazione
+  js/09-messages.js              # errori e avvisi: pannello, segni nel margine, conteggi
   js/11-settings.js              # Impostazioni
   js/12-start.js                 # avvio
 ```
@@ -70,6 +86,8 @@ Per cambiare versione:
 2. si tolgono gli stessi file;
 3. si aggiorna il percorso in `index.html` e in `js/03-editor.js`.
 
+**pdf.js in `vendor/`.** Sono i due file di `build/` del pacchetto npm `pdfjs-dist@6.5.438`, gli stessi byte che Beamer scarica dal CDN: si leggono con `fetch` e la stessa SRI, poi si importano da un indirizzo `blob:` (pdf.js è solo un modulo ES). Per cambiare versione si copiano i due file nuovi in `vendor/pdfjs-dist-<versione>/` e si aggiornano versione e SRI in `js/06-pdf.js`.
+
 ## Il guscio
 
 Dall'iframe, l'EditorTeX usa `parent.tavoloDesktop` (`desktop/preload.js`):
@@ -77,6 +95,8 @@ Dall'iframe, l'EditorTeX usa `parent.tavoloDesktop` (`desktop/preload.js`):
 - `folder.forget(rel)`;
 - `folder.create(rel, 'file'|'dir')`, `folder.rename(da, a)`, `folder.remove(rel)` (conferma e cestino nel guscio);
 - gli eventi `changed` e `removed` per ogni file aperto;
+- `folder.build(rel)`: compila il documento (`desktop/build.js`) e risponde con il PDF, il log, il `.blg`, i passaggi, l'errore e il consiglio;
+- `folder.openPdf(rel)`: apre il PDF della cartella con il programma del sistema;
 - `prefs.get()`, `prefs.set(patch)`, `prefs.on(cb)`.
 
 Nuovo file, Nuova cartella, Salva, Compila e Preferenze… del menu chiamano `EditorTeX.command(cmd)` nell'iframe (`desktop/main.js`).
@@ -84,6 +104,7 @@ Nuovo file, Nuova cartella, Salva, Compila e Preferenze… del menu chiamano `Ed
 ## Prove
 
 ```bash
-cd desktop && npm test                        # tutte le prove dell'app, compresa tests/test_editortex.mjs
+cd desktop && npm test                        # tutte le prove dell'app, compresi tests/test_editortex.mjs e test_editortex_e2.mjs
+node tests/test_build.mjs                     # passaggi, bibliografia, limite di tempo e il lettore del log (compilazioni vere se c'è pdflatex)
 TAVOLO_APPUNTI=1 node tests/test_editortex.mjs  # anche Copia e Incolla (usa gli appunti veri, poi rimette il testo di prima)
 ```

@@ -9,7 +9,8 @@
    on(cb) → funzione per smettere: cb({type:'state', state}) | cb({type:'changed', rel, text}) | cb({type:'removed', rel}).
    Per Tavolo EditorTeX (PIANO-EDITORTEX.md, fase E1), più file aperti insieme: read(rel) → testo (e il file si osserva),
    save(rel, testo), forget(rel) quando la scheda si chiude; create(rel, 'file'|'dir'), rename(da, a), remove(rel) (nel
-   cestino, dopo la conferma del sistema) → stato nuovo. prefs: get() → {engine, autoCompile}, set(patch), on(cb). */
+   cestino, dopo la conferma del sistema) → stato nuovo. Fase E2: build(rel) compila il documento con il motore delle
+   Preferenze (desktop/build.js) → {ok, pdf, log, blg, passes, …}; openPdf(rel) apre il PDF con il programma del sistema. prefs: get() → {engine, autoCompile}, set(patch), on(cb). */
 const { contextBridge, ipcRenderer } = require('electron');
 
 contextBridge.exposeInMainWorld('tavoloDesktop', Object.freeze({
@@ -28,6 +29,8 @@ contextBridge.exposeInMainWorld('tavoloDesktop', Object.freeze({
     create: (rel, kind) => ipcRenderer.invoke('tavolo:folder:create', String(rel), kind === 'dir' ? 'dir' : 'file'),
     rename: (from, to) => ipcRenderer.invoke('tavolo:folder:rename', String(from), String(to)),
     remove: rel => ipcRenderer.invoke('tavolo:folder:delete', String(rel)),
+    build: rel => ipcRenderer.invoke('tavolo:folder:build', String(rel)),
+    openPdf: rel => ipcRenderer.invoke('tavolo:folder:openpdf', String(rel)),
     on: cb => {
       /* chi ascolta può essere un editor in un iframe che poi si ricarica: un errore non ferma gli altri */
       const h = (e, ev) => { try { cb(ev); } catch (err) {} };
