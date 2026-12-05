@@ -1,7 +1,10 @@
 /* ============ LA CARTELLA DI LAVORO (PIANO-COMPILAZIONE.md, fase A2+), come in Visual Studio Code ============
    Modulo Node puro (niente Electron), così si prova da solo: node tests/test_folder.mjs.
-   - list(dir): i file della cartella (.tex, immagini, dati), senza le cartelle nascoste (.git, .tavolo) né node_modules;
-     per ogni .tex se è una presentazione beamer
+   - list(dir): i file della cartella (.tex, immagini, dati) e le sue sottocartelle, senza quelle nascoste (.git, .tavolo)
+     né node_modules; per ogni .tex se è una presentazione beamer
+   - isText(rel): i file che si aprono e si scrivono come testo (Tavolo EditorTeX): .tex, .bib, .sty, .cls, dati…
+   - create(dir, rel, kind) e rename(dir, da, a): nuovo file o cartella, rinomina; mai fuori dalla cartella, mai sopra un
+     file che c'è già (EditorTeX, PIANO-EDITORTEX.md fase E1; il cestino lo usa il guscio, con shell.trashItem)
    - resolve(dir, rel): il percorso vero di un file della cartella, oppure null (niente percorsi assoluti, «..», link
      simbolici che portano fuori)
    - read/write: il .tex sul disco; la scrittura passa da un file temporaneo e un rename (mai un file mezzo scritto)
@@ -19,6 +22,8 @@ const KIND = [
   [/\.(png|jpe?g|pdf|eps|svg|gif)$/i, 'img'], [/\.(csv|tsv|dat|txt)$/i, 'data'],
 ];
 const kindOf = n => (KIND.find(([re]) => re.test(n)) || [null, 'other'])[1];
+const TEXT = /\.(tex|ltx|sty|cls|bib|bst|bbx|cbx|lbx|dtx|ins|def|cfg|clo|tikz|pgf|txt|csv|tsv|dat|md)$/i;
+const isText = rel => TEXT.test(String(rel || ''));
 const skipName = n => n.startsWith('.') || n === 'node_modules' || n === '__pycache__';
 
 /* un .tex è una presentazione se nelle prime righe c'è \documentclass[…]{beamer} */
@@ -31,9 +36,9 @@ function isBeamer(abs){
   } catch (e) { return false; }
 }
 
-/* → [{rel, kind, beamer?}] in ordine: prima le cartelle in cima, poi alfabetico; rel con «/» anche su Windows */
+/* → {files: [{rel, kind, beamer?}], dirs: [rel], truncated}, in ordine alfabetico; rel con «/» anche su Windows */
 function list(dir){
-  const out = [];
+  const out = [], dirs = [];
   let truncated = false;
   (function walk(abs, rel, depth){
     if (depth > MAX_DEPTH || out.length >= MAX_FILES){ truncated = true; return; }
@@ -43,7 +48,7 @@ function list(dir){
     for (const e of ents){
       if (skipName(e.name)) continue;
       const r = rel ? rel + '/' + e.name : e.name;
-      if (e.isDirectory()) walk(path.join(abs, e.name), r, depth + 1);
+      if (e.isDirectory()){ dirs.push(r); walk(path.join(abs, e.name), r, depth + 1); }
       else if (e.isFile()){
         if (out.length >= MAX_FILES){ truncated = true; return; }
         const k = kindOf(e.name);
@@ -53,7 +58,7 @@ function list(dir){
       }
     }
   })(dir, '', 0);
-  return { files: out, truncated };
+  return { files: out, dirs, truncated };
 }
 
 /* il percorso vero di rel dentro dir, o null */
@@ -102,6 +107,58 @@ async function write(dir, rel, text){
   return { ok: true };
 }
 
+/* un testo qualsiasi della cartella (EditorTeX): come write, ma per tutti i file di testo */
+async function save(dir, rel, text){
+  if (!isText(rel)) throw new Error('Si scrivono solo file di testo: ' + rel);
+  const abs = resolve(dir, rel); if (!abs) throw new Error('File non ammesso: ' + rel);
+  text = String(text);
+  if (Buffer.byteLength(text) > MAX_TEXT) throw new Error('File troppo grande');
+  let crlf = false;
+  try { const old = await fsp.readFile(abs, 'utf8'); crlf = /\r\n/.test(old); } catch (e) {}
+  const data = crlf ? text.replace(/\r?\n/g, '\r\n') : text;
+  const tmp = path.join(path.dirname(abs), `.${path.basename(abs)}.tavolo-${process.pid}-${Date.now()}`);
+  await fsp.writeFile(tmp, data, 'utf8');
+  try { await fsp.rename(tmp, abs); }
+  catch (e) { await fsp.rm(tmp, { force: true }).catch(() => {}); throw e; }
+  return { ok: true };
+}
+
+/* un nome di file o cartella accettabile: niente separatori, niente nomi nascosti o riservati */
+function okName(n){
+  return typeof n === 'string' && n.length > 0 && n.length <= 120 && !/[\/\\:*?"<>|\0]/.test(n) && !n.startsWith('.') && n.trim() === n
+    && !/^(con|prn|aux|nul|com\d|lpt\d)(\.|$)/i.test(n);
+}
+const exists = abs => { try { fs.lstatSync(abs); return true; } catch (e) { return false; } };
+
+/* nuovo file (vuoto, solo di testo) o nuova cartella; la cartella che lo contiene deve esserci già */
+async function create(dir, rel, kind = 'file'){
+  rel = String(rel || '');
+  const name = rel.split('/').pop();
+  if (!okName(name)) throw new Error('Nome non valido: ' + name);
+  if (kind === 'file' && !isText(rel)) throw new Error('Si creano solo file di testo (.tex, .bib, …)');
+  const abs = resolve(dir, rel); if (!abs) throw new Error('Percorso non ammesso: ' + rel);
+  if (!fs.existsSync(path.dirname(abs))) throw new Error('La cartella non c\'è');
+  if (exists(abs)) throw new Error('C\'è già «' + name + '»');
+  if (kind === 'dir') await fsp.mkdir(abs);
+  else await fsp.writeFile(abs, '', { encoding: 'utf8', flag: 'wx' });
+  return { ok: true, rel };
+}
+
+/* rinomina (anche spostando in un'altra cartella della stessa cartella di lavoro); mai sopra qualcosa che c'è già */
+async function rename(dir, from, to){
+  const a = resolve(dir, from); if (!a || !exists(a)) throw new Error('Non trovato: ' + from);
+  const name = String(to || '').split('/').pop();
+  if (!okName(name)) throw new Error('Nome non valido: ' + name);
+  const b = resolve(dir, to); if (!b) throw new Error('Percorso non ammesso: ' + to);
+  const st = fs.statSync(a);
+  if (st.isFile() && isText(from) && !isText(to) && !/\.[a-z0-9]+$/i.test(name)) throw new Error('Manca l\'estensione (.tex, .bib, …)');
+  if (a.toLowerCase() !== b.toLowerCase() && exists(b)) throw new Error('C\'è già «' + name + '»');
+  if (st.isDirectory() && (b + path.sep).startsWith(a + path.sep)) throw new Error('Una cartella non va dentro se stessa');
+  if (!fs.existsSync(path.dirname(b))) throw new Error('La cartella non c\'è');
+  await fsp.rename(a, b);
+  return { ok: true, rel: to };
+}
+
 /* il nome del lavoro per LaTeX: il nome del file se è semplice, altrimenti «documento» */
 const stemOf = rel => path.posix.basename(rel).replace(/\.(tex|ltx)$/i, '');
 const jobName = rel => { const s = stemOf(rel); return /^[\w.-]{1,80}$/.test(s) && !/^main$/i.test(s) ? s : 'documento'; };
@@ -141,4 +198,4 @@ class Watch {
   close(){ clearTimeout(this.t); try { this.w && this.w.close(); } catch (e) {} }
 }
 
-module.exports = { list, resolve, read, write, buildDir, jobName, stemOf, isBeamer, Watch, BUILD };
+module.exports = { list, resolve, read, write, save, create, rename, isText, okName, buildDir, jobName, stemOf, isBeamer, Watch, BUILD };

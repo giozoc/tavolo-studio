@@ -116,14 +116,14 @@ Sul sito la cartella `apps/editortex/` non si apre: la scheda dello Studio mostr
 - [x] Prove dello Studio aggiornate (quattro schede, pagina di download sul sito, editor nell'app).
 
 ### Fase E1 — Lo scheletro nell'app: cartella, schede, codice
-- [ ] I tre pannelli con i divisori (si ricordano le misure), la barra dei file dentro l'EditorTeX (dalla fase A2+: lettura, salvataggio automatico, cambiamenti esterni, `.tavolo/` nascosta), schede dei file aperti con il segno «modificato».
-- [ ] **Monaco** (decisione 1) incluso nell'app: un modello per file (Annulla per file), la lingua LaTeX scritta per Monaco (`latex-monarch.js`: comandi, ambienti, formule, commenti, parentesi), i colori di Tavolo come tema chiaro e scuro, ricerca e sostituzione, minimappa spenta, italiano dove Monaco lo permette.
-- [ ] La **barra delle attività** con le sole icone (File, Struttura; TikZ, MathTeX, TableTeX; Impostazioni), suggerimenti e nomi accessibili; le icone dei tre editor sono già al loro posto (si accendono dalla fase E4).
-- [ ] **File da compilare** (decisione 4): è il file **aperto** (la scheda in primo piano). Se il file aperto non ha `\documentclass` (per esempio un capitolo incluso con `\input`), si compila l'ultimo file compilato, e il tasto lo dice («Compila lezione.tex»).
-- [ ] **Impostazioni** (icona ⚙ nella barra delle attività, e la voce **Preferenze…** del menu dell'app con Cmd/Ctrl+,): un pannello che per ora ha il **motore** (decisione 3) e la **compilazione automatica** (decisione 2); si salvano nelle impostazioni dell'app e valgono per tutte le cartelle.
-- [ ] Nuovo file, nuova cartella, rinomina ed elimina (nel cestino del sistema, con conferma); si scrivono solo dentro la cartella aperta.
-- [ ] Il menu dell'app: Apri cartella, Apri recenti, Nuovo file, Salva (già automatico: Cmd+S salva subito), Compila, Preferenze….
-- [ ] Prove: Playwright con l'app vera in una cartella di prova (aprire, modificare, salvare, file esterni, schede).
+- [x] I tre pannelli con i divisori (si ricordano le misure), la barra dei file dentro l'EditorTeX (dalla fase A2+: lettura, salvataggio automatico, cambiamenti esterni, `.tavolo/` nascosta), schede dei file aperti con il segno «modificato».
+- [x] **Monaco** (decisione 1) incluso nell'app: un modello per file (Annulla per file), la lingua LaTeX scritta per Monaco (`latex-monarch.js`: comandi, ambienti, formule, commenti, parentesi), i colori di Tavolo come tema chiaro e scuro, ricerca e sostituzione, minimappa spenta, italiano dove Monaco lo permette.
+- [x] La **barra delle attività** con le sole icone (File, Struttura; TikZ, MathTeX, TableTeX; Impostazioni), suggerimenti e nomi accessibili; le icone dei tre editor sono già al loro posto (si accendono dalla fase E4).
+- [x] **File da compilare** (decisione 4): è il file **aperto** (la scheda in primo piano). Se il file aperto non ha `\documentclass` (per esempio un capitolo incluso con `\input`), si compila l'ultimo file compilato, e il tasto lo dice («Compila lezione.tex»).
+- [x] **Impostazioni** (icona ⚙ nella barra delle attività, e la voce **Preferenze…** del menu dell'app con Cmd/Ctrl+,): un pannello che per ora ha il **motore** (decisione 3) e la **compilazione automatica** (decisione 2); si salvano nelle impostazioni dell'app e valgono per tutte le cartelle.
+- [x] Nuovo file, nuova cartella, rinomina ed elimina (nel cestino del sistema, con conferma); si scrivono solo dentro la cartella aperta.
+- [x] Il menu dell'app: Apri cartella, Apri recenti, Nuovo file, Salva (già automatico: Cmd+S salva subito), Compila, Preferenze….
+- [x] Prove: Playwright con l'app vera in una cartella di prova (aprire, modificare, salvare, file esterni, schede).
 
 ### Fase E2 — Compila
 - [ ] Tasto **Compila** in alto sopra il PDF e scorciatoia **Cmd/Ctrl+Invio** (decisione 2). Si compila il **file aperto** (decisione 4).

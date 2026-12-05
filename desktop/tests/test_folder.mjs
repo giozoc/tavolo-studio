@@ -1,7 +1,8 @@
 /* Prove della cartella di lavoro (PIANO-COMPILAZIONE.md, fase A2+), in Node, senza Electron.
    Elenco dei file, percorsi pericolosi rifiutati (anche con link simbolici), scrittura sicura che conserva i fine riga;
    con pdflatex vero: compilazione nella cartella, immagini e \input presi da lì, file di servizio solo in .tavolo,
-   PDF del documento accanto al .tex. node tests/test_folder.mjs */
+   PDF del documento accanto al .tex. Per Tavolo EditorTeX (PIANO-EDITORTEX.md, fase E1): sottocartelle nell'elenco,
+   file di testo, nuovo file e cartella, rinomina, mai fuori dalla cartella. node tests/test_folder.mjs */
 import { createRequire } from 'node:module';
 import { mkdtempSync, rmSync, readdirSync, existsSync, writeFileSync, readFileSync, mkdirSync, symlinkSync, copyFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -95,6 +96,38 @@ try {
   check('A2+: i cambiamenti dentro .tavolo non contano', !seen.files.some(r => r.includes('.tavolo')), seen.files);
 
   // --- con pdflatex vero ---
+  // --- E1: l'EditorTeX (sottocartelle, file di testo, nuovo, rinomina) ---
+  {
+    const l = folder.list(dir);
+    check('E1: l\'elenco ha anche le sottocartelle, non quelle nascoste', JSON.stringify(l.dirs) === JSON.stringify(['cap', 'img']), l.dirs);
+    check('E1: file di testo: .tex, .bib, .sty, .csv sì; immagini e PDF no',
+      ['a.tex', 'b.bib', 'c.sty', 'd.csv', 'e.cls', 'cap/f.txt'].every(folder.isText) && !['a.png', 'a.pdf', 'a', 'a.exe', 'tex'].some(folder.isText));
+    await folder.create(dir, 'cap/nuovo.tex', 'file');
+    check('E1: nuovo file vuoto nella sottocartella', readFileSync(path.join(dir, 'cap', 'nuovo.tex'), 'utf8') === '');
+    await folder.create(dir, 'figure', 'dir');
+    check('E1: nuova cartella', existsSync(path.join(dir, 'figure')) && folder.list(dir).dirs.includes('figure'));
+    const no = async f => { try { await f(); return false; } catch (e) { return true; } };
+    check('E1: niente nuovo file sopra uno che c\'è già', await no(() => folder.create(dir, 'lezione.tex')) && readFileSync(path.join(dir, 'lezione.tex'), 'utf8') === BEAMER);
+    check('E1: niente nuovi file fuori dalla cartella o con nomi strani',
+      await no(() => folder.create(dir, '../fuori.tex')) && await no(() => folder.create(dir, '/tmp/x.tex')) && await no(() => folder.create(dir, '.nascosto.tex'))
+      && await no(() => folder.create(dir, 'a:b.tex')) && await no(() => folder.create(dir, 'manca/dentro.tex')) && !existsSync(path.join(work, 'fuori.tex')));
+    check('E1: si creano solo file di testo', await no(() => folder.create(dir, 'virus.exe')) && await no(() => folder.create(dir, 'img/x.png')));
+    await folder.save(dir, 'cap/nuovo.tex', 'Ciao\n');
+    await folder.rename(dir, 'cap/nuovo.tex', 'cap/secondo.tex');
+    check('E1: rinomina un file', !existsSync(path.join(dir, 'cap', 'nuovo.tex')) && readFileSync(path.join(dir, 'cap', 'secondo.tex'), 'utf8') === 'Ciao\n');
+    await folder.rename(dir, 'figure', 'disegni');
+    check('E1: rinomina una cartella', existsSync(path.join(dir, 'disegni')) && !existsSync(path.join(dir, 'figure')));
+    check('E1: la rinomina non va sopra un file che c\'è, né fuori, né dentro se stessa',
+      await no(() => folder.rename(dir, 'cap/secondo.tex', 'lezione.tex')) && await no(() => folder.rename(dir, 'cap/secondo.tex', '../via.tex'))
+      && await no(() => folder.rename(dir, 'cap', 'cap/dentro')) && await no(() => folder.rename(dir, 'nonc-e.tex', 'x.tex'))
+      && readFileSync(path.join(dir, 'lezione.tex'), 'utf8') === BEAMER);
+    check('E1: save scrive i file di testo, non gli altri', await no(() => folder.save(dir, 'img/logo.png', 'x')) && await no(() => folder.save(dir, '../x.tex', 'x')));
+    await folder.save(dir, 'dati.csv', 't,v\n0,2\n');
+    check('E1: save scrive anche i dati (.csv)', readFileSync(path.join(dir, 'dati.csv'), 'utf8') === 't,v\n0,2\n');
+    rmSync(path.join(dir, 'cap', 'secondo.tex')); rmSync(path.join(dir, 'disegni'), { recursive: true });
+    writeFileSync(path.join(dir, 'dati.csv'), 't,v\n0,1\n');
+  }
+
   const en = await tex.find();
   if (!en) console.log('(pdflatex non c\'è: le prove con il compilatore vero si saltano)');
   else {

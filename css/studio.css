@@ -141,6 +141,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 
 /* ---------- la cartella di lavoro (solo nell'app per PC, js/cartella.js) ---------- */
 #s-folder{width:34px;height:32px;border-radius:999px}
+body[data-app="editortex"] #side,body[data-app="editortex"] #s-folder{display:none!important}
 #s-folder[aria-pressed="true"]{border-color:var(--accent);color:var(--accent)}
 #side{width:250px;flex:none;display:flex;flex-direction:column;margin:0 0 8px 8px;border-radius:16px;overflow:hidden}
 .side-h{display:flex;align-items:center;gap:7px;padding:9px 8px 7px 12px;font-weight:600;border-bottom:1px solid var(--line)}

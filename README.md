@@ -22,7 +22,7 @@ Il quarto, **Tavolo EditorTeX**, è l'editor LaTeX per il computer: la cartella 
 | **TikZ** | Figure TikZ e grafici pgfplots: disegni, sposti e ruoti gli elementi e il codice si aggiorna. Anche UML (tikz-uml), automi, diagrammi commutativi (tikz-cd), circuiti (circuitikz) e dati da CSV. | [apps/tikz](apps/tikz/README.md) |
 | **MathTeX** | Formule: scrivi il codice o modifichi la formula direttamente (MathLive), con simboli, strutture, macro personali e tutte le formule di un file `.tex`. | [apps/mathtex](apps/mathtex/README.md) |
 | **TableTeX** | Tabelle `tabular`, `tabularx`, `longtable` con `booktabs` e `siunitx`, modificate come in un foglio di calcolo; incolla da Excel e LibreOffice, tutte le tabelle di un file `.tex`. | [apps/tabletex](apps/tabletex/README.md) |
-| **EditorTeX** | Solo nell'app per PC: cartella del progetto, codice e PDF compilato con il LaTeX del computer; formule, tabelle e figure si modificano negli altri tre editor. Sul sito la scheda porta a «Scarica la versione desktop» (le [Releases](https://github.com/giozoc/tavolo-studio/releases); finché gli installatori non ci sono, si prova dal repository con `cd desktop && npm install && npm start`). | `PIANO-EDITORTEX.md` |
+| **EditorTeX** | Solo nell'app per PC: cartella del progetto, codice e PDF compilato con il LaTeX del computer; formule, tabelle e figure si modificano negli altri tre editor. Sul sito la scheda porta a «Scarica la versione desktop» (le [Releases](https://github.com/giozoc/tavolo-studio/releases); finché gli installatori non ci sono, si prova dal repository con `cd desktop && npm install && npm start`). | [apps/editortex](apps/editortex/README.md) |
 
 Si passa da un editor all'altro con le schede in alto. Ciascun editor ha un indirizzo diretto: `#tikz`, `#mathtex`, `#tabletex` o `#editortex`. Lo Studio riapre l'ultimo editor usato.
 
@@ -88,7 +88,7 @@ tavolo-studio/
 │   ├── tikz/               # Tavolo TikZ (con js/21-ponte.js e js/22-mathtex.js)
 │   ├── mathtex/            # Tavolo MathTeX (con js/11-ponte.js)
 │   ├── tabletex/           # Tavolo TableTeX (con js/14-ponte.js)
-│   ├── editortex/          # Tavolo EditorTeX, solo nell'app per PC (PIANO-EDITORTEX.md)
+│   ├── editortex/          # Tavolo EditorTeX, solo nell'app per PC (con Monaco in vendor/)
 │   └── beamer/             # Tavolo Beamer, senza scheda: esce con la fase E6
 ├── desktop/                # l'app per PC (Electron): guscio, compilazione, cartella di lavoro
 ├── tests/
@@ -133,6 +133,7 @@ cd apps/tikz/tests && python test_ui.py     # ogni editor ha le sue prove: vedi 
 cd apps/mathtex/tests && python test_ui.py
 cd apps/tabletex/tests && python test_ui.py && python test_ponte.py
 cd apps/beamer/tests && python test_ui.py && python test_scan.py && python test_fuzz.py && python test_ponte.py
+cd desktop && npm test                       # l'app per PC (Electron), compreso Tavolo EditorTeX
 ```
 
 Le prove con `pdflatex` (`test_pdflatex.py` di ciascun editor) richiedono LaTeX installato; quelle di Beamer anche beamer, tcolorbox, pgfplots, siunitx, babel italiano e `pdftotext`.

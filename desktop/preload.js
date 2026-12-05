@@ -6,7 +6,10 @@
    nella cornice dello Studio.
    folder (fase A2+, la cartella di lavoro): state() → {dir, name, files:[{rel, kind, beamer}], file, text} | null;
    choose() apre la finestra «Apri cartella»; open(rel) sceglie il file; write(rel, testo) lo salva sul disco;
-   on(cb) → funzione per smettere: cb({type:'state', state}) | cb({type:'changed', rel, text}). */
+   on(cb) → funzione per smettere: cb({type:'state', state}) | cb({type:'changed', rel, text}) | cb({type:'removed', rel}).
+   Per Tavolo EditorTeX (PIANO-EDITORTEX.md, fase E1), più file aperti insieme: read(rel) → testo (e il file si osserva),
+   save(rel, testo), forget(rel) quando la scheda si chiude; create(rel, 'file'|'dir'), rename(da, a), remove(rel) (nel
+   cestino, dopo la conferma del sistema) → stato nuovo. prefs: get() → {engine, autoCompile}, set(patch), on(cb). */
 const { contextBridge, ipcRenderer } = require('electron');
 
 contextBridge.exposeInMainWorld('tavoloDesktop', Object.freeze({
@@ -19,11 +22,26 @@ contextBridge.exposeInMainWorld('tavoloDesktop', Object.freeze({
     open: rel => ipcRenderer.invoke('tavolo:folder:open', String(rel)),
     closeFile: () => ipcRenderer.invoke('tavolo:folder:closefile'),
     write: (rel, text) => ipcRenderer.invoke('tavolo:folder:write', String(rel), String(text)),
+    read: rel => ipcRenderer.invoke('tavolo:folder:read', String(rel)),
+    save: (rel, text) => ipcRenderer.invoke('tavolo:folder:save', String(rel), String(text)),
+    forget: rel => ipcRenderer.invoke('tavolo:folder:forget', String(rel)),
+    create: (rel, kind) => ipcRenderer.invoke('tavolo:folder:create', String(rel), kind === 'dir' ? 'dir' : 'file'),
+    rename: (from, to) => ipcRenderer.invoke('tavolo:folder:rename', String(from), String(to)),
+    remove: rel => ipcRenderer.invoke('tavolo:folder:delete', String(rel)),
     on: cb => {
       /* chi ascolta può essere un editor in un iframe che poi si ricarica: un errore non ferma gli altri */
       const h = (e, ev) => { try { cb(ev); } catch (err) {} };
       ipcRenderer.on('tavolo:folder', h);
       return () => ipcRenderer.removeListener('tavolo:folder', h);
+    },
+  }),
+  prefs: Object.freeze({
+    get: () => ipcRenderer.invoke('tavolo:prefs:get'),
+    set: patch => ipcRenderer.invoke('tavolo:prefs:set', { engine: patch && patch.engine, autoCompile: patch && patch.autoCompile }),
+    on: cb => {
+      const h = (e, p) => { try { cb(p); } catch (err) {} };
+      ipcRenderer.on('tavolo:prefs', h);
+      return () => ipcRenderer.removeListener('tavolo:prefs', h);
     },
   }),
 }));

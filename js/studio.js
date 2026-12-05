@@ -79,6 +79,8 @@
     const page = app && APPS[app].desktop && !DESKTOP;
     $('home').hidden = !!app;
     $('etx').hidden = !page;
+    /* la barra della cartella dello Studio (js/cartella.js, per Beamer) non serve sull'EditorTeX, che ha la sua */
+    document.body.dataset.app = app || '';
     if (app && !page && !frames[app]) makeFrame(app);
     for (const [k,f] of Object.entries(frames)) f.classList.toggle('off', k!==app);
     document.querySelectorAll('.tab').forEach(t=>t.setAttribute('aria-selected', String(t.dataset.app===app)));

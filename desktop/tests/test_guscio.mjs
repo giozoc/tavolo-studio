@@ -59,7 +59,7 @@ try {
   const prefs = await app.evaluate(({ BrowserWindow }) => { const p = BrowserWindow.getAllWindows()[0].webContents.getLastWebPreferences(); return { ci: p.contextIsolation, ni: p.nodeIntegration, sb: p.sandbox, ws: p.webSecurity }; });
   check('A1: contextIsolation, niente nodeIntegration, sandbox', prefs.ci === true && prefs.ni === false && prefs.sb === true && prefs.ws !== false, prefs);
   const seen = await win.evaluate(() => ({ require: typeof require, process: typeof process, keys: Object.keys(window.tavoloDesktop || {}) }));
-  check('A1: il frontend non vede Node, solo window.tavoloDesktop (info, compile, folder)', seen.require === 'undefined' && seen.process === 'undefined' && seen.keys.sort().join() === 'compile,folder,info', seen);
+  check('A1: il frontend non vede Node, solo window.tavoloDesktop (info, compile, folder, prefs)', seen.require === 'undefined' && seen.process === 'undefined' && seen.keys.sort().join() === 'compile,folder,info,prefs', seen);
   const info = await win.evaluate(() => window.tavoloDesktop.info());
   check('A1: tavoloDesktop.info() dice la versione del guscio', info.version === '0.1.0' && info.engine === null, info);
 
@@ -206,6 +206,8 @@ else {
     await win.evaluate(d => { localStorage.setItem('bm-src', d); localStorage.setItem('ts-app', 'beamer'); }, DOC);
     check('A2+: nell\'app c\'è il pulsante della cartella', await win.isVisible('#s-folder'));
     check('A2+: menu File con «Apri cartella…», «Apri recenti», «Chiudi cartella»', await app.evaluate(({ Menu }) => ['folder', 'recent', 'closefolder', 'reveal'].every(id => !!Menu.getApplicationMenu().getMenuItemById(id))));
+    /* da Beamer la cartella resta nella barra dello Studio (fino alla fase E6); dalle altre schede va all'EditorTeX */
+    await win.evaluate(() => TavoloStudio.show('beamer'));
     await menuClick(app, 'folder');
     await win.waitForSelector('#side:not([hidden])', { timeout: 5000 }).catch(() => {});
     const items = await win.evaluate(() => [...document.querySelectorAll('#side-list .sd-f')].map(b => [b.dataset.rel, b.classList.contains('go')]));

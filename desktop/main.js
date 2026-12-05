@@ -67,16 +67,34 @@ function createWindow({ restore = false } = {}){
     webPreferences: WEB_PREFS,
   });
   win.once('ready-to-show', () => win.show());
+  /* con una cartella aperta il titolo della finestra è il suo nome (come in Visual Studio Code), non quello della scheda */
+  win.on('page-title-updated', e => { if (spaces.has(win.webContents.id)) e.preventDefault(); });
   /* la prima finestra riapre l'ultima cartella e l'ultimo file, come Visual Studio Code */
   if (restore){ const u = settings().ultima; if (u && u.dir && fs.existsSync(u.dir)) openFolder(win, u.dir, { file: u.file || null }); }
   win.loadURL(HOME);
   return win;
 }
 
-/* ---------- il menu: Apri, Esporta, Presenta premono il pulsante dell'editor attivo (nel suo iframe) ---------- */
+/* ---------- il menu: Apri, Esporta, Presenta premono il pulsante dell'editor attivo (nel suo iframe) ----------
+   Nuovo file, Salva, Compila e Preferenze… sono di Tavolo EditorTeX (PIANO-EDITORTEX.md, fase E1): si passa alla sua
+   scheda (Salva no: salva solo se l'EditorTeX è aperto) e si chiama EditorTeX.command(cmd) nel suo iframe. */
 const BUTTON = { open: 'b-open', export: 'b-export', present: 'b-present' };
+const ETX = new Set(['newfile', 'newdir', 'save', 'compile', 'preferences']);
+const etxFrame = main => main.frames.find(f => { try { return new URL(f.url).pathname.startsWith('/apps/editortex/'); } catch (e) { return false; } }) || null;
+async function editortex(cmd, win){
+  const main = win.webContents.mainFrame;
+  if (cmd !== 'save') await main.executeJavaScript(`window.TavoloStudio && TavoloStudio.show('editortex')`);
+  for (let k = 0; k < 150; k++){
+    const f = etxFrame(main);
+    if (f){ try { if (await f.executeJavaScript('!!(window.EditorTeX && EditorTeX.ready)')) return f.executeJavaScript(`EditorTeX.command(${JSON.stringify(cmd)})`, true); } catch (e) {} }
+    else if (cmd === 'save') return false;
+    await new Promise(r => setTimeout(r, 100));
+  }
+  return false;
+}
 async function command(cmd, win = BrowserWindow.getFocusedWindow() || BrowserWindow.getAllWindows()[0]){
   if (!win) return false;
+  if (ETX.has(cmd)) return editortex(cmd, win);
   const wc = win.webContents;
   const main = wc.mainFrame;
   /* l'editor attivo dello Studio; fuori dallo Studio (un editor da solo nella sua finestra) è la pagina stessa */
@@ -107,20 +125,29 @@ function menu(){
   const tpl = [
     ...(mac ? [{ label: 'Tavolo Studio', submenu: [
       { role: 'about', label: 'Informazioni su Tavolo Studio' }, { type: 'separator' },
+      { id: 'preferences', label: 'Preferenze…', accelerator: 'CmdOrCtrl+,', click: () => command('preferences') }, { type: 'separator' },
       { role: 'hide', label: 'Nascondi Tavolo Studio' }, { role: 'hideOthers', label: 'Nascondi altre' }, { role: 'unhide', label: 'Mostra tutte' },
       { type: 'separator' }, { role: 'quit', label: 'Esci da Tavolo Studio' }] }] : []),
     { label: 'File', id: 'file', submenu: [
-      { id: 'open', label: 'Apri…', accelerator: 'CmdOrCtrl+O', click: () => command('open') },
-      { id: 'folder', label: 'Apri cartella…', accelerator: 'CmdOrCtrl+Shift+O', click: () => chooseFolder() },
+      { id: 'folder', label: 'Apri cartella…', accelerator: 'CmdOrCtrl+Shift+O', click: () => chooseFolder(undefined, { show: true }) },
       { id: 'recent', label: 'Apri recenti', submenu: recentMenu() },
+      { id: 'newfile', label: 'Nuovo file', accelerator: 'CmdOrCtrl+N', click: () => command('newfile') },
+      { id: 'newdir', label: 'Nuova cartella', click: () => command('newdir') },
+      /* il salvataggio è automatico: Cmd+S salva subito, senza aspettare */
+      { id: 'save', label: 'Salva', accelerator: 'CmdOrCtrl+S', click: () => command('save') },
+      { id: 'compile', label: 'Compila', accelerator: 'CmdOrCtrl+Enter', click: () => command('compile') },
+      { type: 'separator' },
       { id: 'reveal', label: process.platform === 'darwin' ? 'Mostra nel Finder' : 'Mostra nella cartella', click: () => reveal() },
       { id: 'closefolder', label: 'Chiudi cartella', click: () => closeFolder(BrowserWindow.getFocusedWindow()) },
       { type: 'separator' },
+      /* per i tre editor del browser (e Beamer, fino alla fase E6) */
+      { id: 'open', label: 'Apri…', accelerator: 'CmdOrCtrl+O', click: () => command('open') },
       { id: 'export', label: 'Esporta…', click: () => command('export') },
       { id: 'present', label: 'Presenta', click: () => command('present') },
       { type: 'separator' },
       { id: 'latex', label: 'Compilatore LaTeX…', click: () => latexDialog() },
-      ...(mac ? [] : [{ type: 'separator' }, { role: 'quit', label: 'Esci' }])] },
+      ...(mac ? [] : [{ type: 'separator' }, { id: 'preferences', label: 'Preferenze…', accelerator: 'CmdOrCtrl+,', click: () => command('preferences') },
+        { type: 'separator' }, { role: 'quit', label: 'Esci' }])] },
     /* niente Annulla e Ripeti qui: Ctrl+Z e Ctrl+Y restano agli editor, che hanno la loro cronologia */
     { label: 'Modifica', submenu: [
       { role: 'cut', label: 'Taglia' }, { role: 'copy', label: 'Copia' }, { role: 'paste', label: 'Incolla' },
@@ -142,6 +169,23 @@ function menu(){
 const settingsFile = () => path.join(app.getPath('userData'), 'impostazioni.json');
 function settings(){ try { return JSON.parse(fs.readFileSync(settingsFile(), 'utf8')) || {}; } catch (e) { return {}; } }
 function saveSettings(s){ fs.mkdirSync(path.dirname(settingsFile()), { recursive: true }); fs.writeFileSync(settingsFile(), JSON.stringify(s, null, 2)); }
+/* le Preferenze dell'EditorTeX (decisioni 2 e 3): valgono per tutte le cartelle */
+const ENGINES = ['pdflatex', 'xelatex', 'lualatex'];
+const PREFS0 = { engine: 'pdflatex', autoCompile: false };
+function prefs(){
+  const p = { ...PREFS0, ...(settings().editortex || {}) };
+  if (!ENGINES.includes(p.engine)) p.engine = PREFS0.engine;
+  p.autoCompile = p.autoCompile === true;
+  return { engine: p.engine, autoCompile: p.autoCompile };
+}
+function setPrefs(patch){
+  const p = prefs();
+  if (patch && ENGINES.includes(patch.engine)) p.engine = patch.engine;
+  if (patch && typeof patch.autoCompile === 'boolean') p.autoCompile = patch.autoCompile;
+  saveSettings({ ...settings(), editortex: p });
+  for (const w of BrowserWindow.getAllWindows()) try { w.webContents.send('tavolo:prefs', p); } catch (e) {}
+  return p;
+}
 
 /* ---------- pdflatex: si cerca una volta (e di nuovo a richiesta) ---------- */
 let engineP = null;
@@ -176,11 +220,13 @@ function queueFor(wc){
 /* ---------- la cartella di lavoro (fase A2+): una per finestra ----------
    spaces: webContents.id → {dir, file (rel) | null, watch, last: il testo del file come Tavolo l'ha letto o scritto}.
    Al frontend arriva l'evento «tavolo:folder» {type:'state', state} (cartella aperta, chiusa, file scelto, elenco
-   cambiato) oppure {type:'changed', rel, text} (il file aperto è cambiato fuori da Tavolo). */
+   cambiato) oppure {type:'changed', rel, text} (il file aperto è cambiato fuori da Tavolo).
+   Tavolo EditorTeX tiene aperti più file insieme (ws.texts: rel → il testo letto o scritto da Tavolo): anche per loro
+   arriva {type:'changed', rel, text}, e {type:'removed', rel} se un file aperto sparisce. Scrive solo i file che ha letto. */
 const spaces = new Map();
 function stateOf(ws){
   if (!ws) return null;
-  return { dir: ws.dir, name: path.basename(ws.dir), files: ws.files, truncated: ws.truncated, file: ws.file, text: ws.file ? ws.last : null };
+  return { dir: ws.dir, name: path.basename(ws.dir), files: ws.files, dirs: ws.dirs, truncated: ws.truncated, file: ws.file, text: ws.file ? ws.last : null };
 }
 function send(win, ev){ try { if (win && !win.isDestroyed()) win.webContents.send('tavolo:folder', ev); } catch (e) {} }
 function remember(dir, file){
@@ -194,13 +240,16 @@ async function openFolder(win, dir, { file = null } = {}){
   closeFolder(win, { silent: true });
   const wcid = win.webContents.id;
   const l = folder.list(dir);
-  const ws = { dir, file: null, last: null, files: l.files, truncated: l.truncated };
+  const ws = { dir, file: null, last: null, files: l.files, dirs: l.dirs, truncated: l.truncated, texts: new Map() };
   ws.watch = new folder.Watch(dir, {
-    onList: x => { ws.files = x.files; ws.truncated = x.truncated; send(win, { type: 'state', state: stateOf(ws) }); },
+    onList: x => { ws.files = x.files; ws.dirs = x.dirs; ws.truncated = x.truncated; send(win, { type: 'state', state: stateOf(ws) }); },
     onFile: async rel => {
-      if (rel !== ws.file) return;
-      let t; try { t = await folder.read(dir, rel); } catch (e) { return; }
-      if (t !== ws.last){ ws.last = t; send(win, { type: 'changed', rel, text: t }); }
+      if (rel !== ws.file && !ws.texts.has(rel)) return;
+      let t;
+      try { t = await folder.read(dir, rel); }
+      catch (e) { const abs = folder.resolve(dir, rel); if (ws.texts.has(rel) && (!abs || !fs.existsSync(abs))) { ws.texts.set(rel, null); send(win, { type: 'removed', rel }); } return; }
+      if (rel === ws.file && t !== ws.last){ ws.last = t; send(win, { type: 'changed', rel, text: t }); }
+      else if (ws.texts.has(rel) && t !== ws.texts.get(rel)){ ws.texts.set(rel, t); if (rel !== ws.file) send(win, { type: 'changed', rel, text: t }); }
     },
   });
   spaces.set(wcid, ws);
@@ -220,7 +269,8 @@ function closeFolder(win, { silent = false } = {}){
   win.setTitle('Tavolo Studio');
   if (!silent){ const s = settings(); delete s.ultima; saveSettings(s); send(win, { type: 'state', state: null }); }
 }
-async function chooseFolder(win = BrowserWindow.getFocusedWindow() || BrowserWindow.getAllWindows()[0]){
+/* show: dal menu si passa all'EditorTeX, che lavora sulla cartella (non da Beamer, che ha la sua barra fino alla fase E6) */
+async function chooseFolder(win = BrowserWindow.getFocusedWindow() || BrowserWindow.getAllWindows()[0], { show = false } = {}){
   if (!win) return null;
   /* per le prove: TAVOLO_FOLDER_PICK dà la cartella senza la finestra di scelta */
   let dir = process.env.TAVOLO_FOLDER_PICK || null;
@@ -229,12 +279,14 @@ async function chooseFolder(win = BrowserWindow.getFocusedWindow() || BrowserWin
     if (r.canceled || !r.filePaths[0]) return null;
     dir = r.filePaths[0];
   }
-  return openFolder(win, dir);
+  const st = await openFolder(win, dir);
+  if (show) win.webContents.mainFrame.executeJavaScript(`(()=>{ const f=document.querySelector('#frames iframe:not(.off)'); if (window.TavoloStudio && !(f && f.dataset.app==='beamer')) TavoloStudio.show('editortex'); })()`).catch(() => {});
+  return st;
 }
 function recentMenu(){
   const r = (settings().recenti || []).filter(d => { try { return fs.statSync(d).isDirectory(); } catch (e) { return false; } });
   if (!r.length) return [{ label: 'Nessuna cartella recente', enabled: false }];
-  return [...r.map(d => ({ label: d, click: () => openFolder(BrowserWindow.getFocusedWindow() || BrowserWindow.getAllWindows()[0], d) })),
+  return [...r.map(d => ({ label: d, click: async () => { const w = BrowserWindow.getFocusedWindow() || BrowserWindow.getAllWindows()[0]; await openFolder(w, d); w && w.webContents.mainFrame.executeJavaScript(`window.TavoloStudio && TavoloStudio.show('editortex')`).catch(() => {}); } })),
     { type: 'separator' }, { label: 'Svuota l\'elenco', click: () => { const s = settings(); s.recenti = []; saveSettings(s); menu(); } }];
 }
 function reveal(win = BrowserWindow.getFocusedWindow()){
@@ -276,6 +328,62 @@ function bridge(){
     send(winOf(e), { type: 'state', state: stateOf(ws) });
     return stateOf(ws);
   });
+  /* --- Tavolo EditorTeX: più file aperti, nuovo, rinomina, elimina (nel cestino, con conferma) --- */
+  const need = e => { const ws = wsOf(e); if (!ws) throw new Error('Nessuna cartella aperta'); return ws; };
+  const relist = (e, ws) => { const l = folder.list(ws.dir); ws.files = l.files; ws.dirs = l.dirs; ws.truncated = l.truncated; send(winOf(e), { type: 'state', state: stateOf(ws) }); return stateOf(ws); };
+  ipcMain.handle('tavolo:folder:read', async (e, rel) => {
+    ours(e);
+    const ws = need(e);
+    if (!folder.isText(rel)) throw new Error('Non è un file di testo: ' + rel);
+    const text = await folder.read(ws.dir, rel);
+    ws.texts.set(rel, text);
+    return text;
+  });
+  ipcMain.handle('tavolo:folder:save', async (e, rel, text) => {
+    ours(e);
+    const ws = need(e);
+    if (!ws.texts.has(rel)) throw new Error('Il file non è aperto: ' + rel);
+    ws.texts.set(rel, String(text));   /* prima di scrivere: così l'osservatore non lo prende per un cambiamento esterno */
+    await folder.save(ws.dir, rel, text);
+    if (rel === ws.file) ws.last = String(text);
+    return { ok: true };
+  });
+  ipcMain.handle('tavolo:folder:forget', (e, rel) => { ours(e); const ws = wsOf(e); if (ws) ws.texts.delete(rel); return null; });
+  ipcMain.handle('tavolo:folder:create', async (e, rel, kind) => {
+    ours(e);
+    const ws = need(e);
+    await folder.create(ws.dir, rel, kind === 'dir' ? 'dir' : 'file');
+    return relist(e, ws);
+  });
+  ipcMain.handle('tavolo:folder:rename', async (e, from, to) => {
+    ours(e);
+    const ws = need(e);
+    await folder.rename(ws.dir, from, to);
+    /* i file aperti dentro (o uguali a) quello rinominato cambiano nome anche qui */
+    for (const [r, t] of [...ws.texts]) if (r === from || r.startsWith(from + '/')){ ws.texts.delete(r); ws.texts.set(to + r.slice(from.length), t); }
+    if (ws.file && (ws.file === from || ws.file.startsWith(from + '/'))) ws.file = to + ws.file.slice(from.length);
+    return relist(e, ws);
+  });
+  ipcMain.handle('tavolo:folder:delete', async (e, rel) => {
+    ours(e);
+    const ws = need(e);
+    const abs = folder.resolve(ws.dir, rel); if (!abs || !fs.existsSync(abs)) throw new Error('Non trovato: ' + rel);
+    const isDir = fs.statSync(abs).isDirectory();
+    const name = path.basename(abs);
+    const { response } = await dialog.showMessageBox(winOf(e), { type: 'warning', title: 'Elimina',
+      message: isDir ? `Eliminare la cartella «${name}» e tutto quello che contiene?` : `Eliminare «${name}»?`,
+      detail: 'Va nel Cestino: da lì si può recuperare.',
+      buttons: ['Annulla', 'Elimina'], defaultId: 0, cancelId: 0, noLink: true });
+    if (response !== 1) return { ok: false, state: stateOf(ws) };
+    /* per le prove: TAVOLO_TRASH è una cartella che fa da cestino */
+    if (process.env.TAVOLO_TRASH) fs.renameSync(abs, path.join(process.env.TAVOLO_TRASH, `${Date.now()}-${name}`));
+    else await shell.trashItem(abs);
+    for (const r of [...ws.texts.keys()]) if (r === rel || r.startsWith(rel + '/')) ws.texts.delete(r);
+    if (ws.file && (ws.file === rel || ws.file.startsWith(rel + '/'))){ ws.file = null; ws.last = null; }
+    return { ok: true, state: relist(e, ws) };
+  });
+  ipcMain.handle('tavolo:prefs:get', e => { ours(e); return prefs(); });
+  ipcMain.handle('tavolo:prefs:set', (e, patch) => { ours(e); return setPrefs(patch); });
   ipcMain.handle('tavolo:folder:write', async (e, rel, text) => {
     ours(e);
     const ws = wsOf(e); if (!ws || rel !== ws.file) throw new Error('Non è il file aperto');
