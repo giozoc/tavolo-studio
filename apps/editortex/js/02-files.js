@@ -167,27 +167,8 @@ const Files = (() => {
   tree.addEventListener('focus', () => { if (!focus && st && tree.matches(':focus-visible')){ const r = rows().find(x => !x.input); if (r){ focus = r.rel; render(); } } });
 
   /* ---------- menu contestuale ---------- */
-  const ctx = $('ctx');
-  function menu(x, y, items){
-    ctx.innerHTML = items.map((it, i) => it === '-' ? '<hr>' : `<button type="button" role="menuitem" data-i="${i}">${esc(it[0])}</button>`).join('');
-    ctx.hidden = false;
-    const r = ctx.getBoundingClientRect();
-    ctx.style.left = Math.min(x, innerWidth - r.width - 6) + 'px';
-    ctx.style.top = Math.min(y, innerHeight - r.height - 6) + 'px';
-    ctx.onclick = e => { const b = e.target.closest('button'); if (!b) return; hide(); items[+b.dataset.i][1](); };
-    ctx.querySelector('button')?.focus();
-  }
-  function hide(){ ctx.hidden = true; }
-  ctx.addEventListener('keydown', e => {
-    const bs = [...ctx.querySelectorAll('button')]; const k = bs.indexOf(document.activeElement);
-    if (e.key === 'Escape'){ hide(); tree.focus(); }
-    else if (e.key === 'ArrowDown') bs[(k + 1) % bs.length].focus();
-    else if (e.key === 'ArrowUp') bs[(k + bs.length - 1) % bs.length].focus();
-    else return;
-    e.preventDefault();
-  });
-  addEventListener('pointerdown', e => { if (!ctx.hidden && !ctx.contains(e.target)) hide(); });
-  addEventListener('blur', hide);
+  /* quello del sistema nell'app per PC (Ctx, 01-core.js) */
+  const menu = (x, y, items) => Ctx.show(x, y, items.map(it => it === '-' ? '-' : { label: it[0], run: it[1], key: it[2] }));
   tree.addEventListener('contextmenu', e => {
     e.preventDefault(); if (!st) return;
     const it = e.target.closest('.ti[data-rel]');
@@ -200,8 +181,8 @@ const Files = (() => {
       ['Nuovo file qui', () => startNew('file', where)],
       ['Nuova cartella qui', () => startNew('dir', where)],
       '-',
-      ['Rinomina…  (F2)', () => startRename(rel)],
-      ['Elimina…', () => remove(rel)],
+      ['Rinomina…', () => startRename(rel), 'F2'],
+      ['Elimina…', () => remove(rel), navigator.platform.startsWith('Mac') ? 'CmdOrCtrl+Backspace' : 'Delete'],
     ]);
   });
 

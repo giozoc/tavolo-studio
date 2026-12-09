@@ -10,7 +10,7 @@
    il documento con il motore delle Preferenze (desktop/build.js) → {ok, pdf, log, blg, passes, …}; openPdf(rel) apre
    il PDF con il programma del sistema. Fase E5: peek(rels, known) legge in sola lettura i .tex e i .bib della cartella
    (solo quelli cambiati rispetto a known: {rel: mtime}) → {rel: {m, text} | null}.
-   prefs: get() → {engine, autoCompile}, set(patch), on(cb). */
+   prefs: get() → {engine, autoCompile}, set(patch), on(cb). menu(items) mostra il menu del tasto destro del sistema. */
 const { contextBridge, ipcRenderer } = require('electron');
 
 contextBridge.exposeInMainWorld('tavoloDesktop', Object.freeze({
@@ -35,6 +35,9 @@ contextBridge.exposeInMainWorld('tavoloDesktop', Object.freeze({
       return () => ipcRenderer.removeListener('tavolo:folder', h);
     },
   }),
+  /* il menu del tasto destro del sistema: items [{label, enabled, accelerator, role} | {type:'separator'}] → indice scelto o -1 */
+  menu: items => ipcRenderer.invoke('tavolo:menu', (Array.isArray(items) ? items : []).map(it => !it || it.type === 'separator' ? { type: 'separator' }
+    : { label: String(it.label || ''), enabled: it.enabled !== false, accelerator: it.accelerator ? String(it.accelerator) : undefined, role: it.role ? String(it.role) : undefined })),
   prefs: Object.freeze({
     get: () => ipcRenderer.invoke('tavolo:prefs:get'),
     set: patch => ipcRenderer.invoke('tavolo:prefs:set', { engine: patch && patch.engine, autoCompile: patch && patch.autoCompile }),

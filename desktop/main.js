@@ -302,6 +302,7 @@ function reveal(win = BrowserWindow.getFocusedWindow()){
 }
 
 /* ---------- ponte con il frontend (preload.js) ---------- */
+const MENU_ROLES = new Set(['cut', 'copy', 'paste', 'selectAll']);
 function bridge(){
   const ours = e => { if (!isOurs(e.senderFrame.url)) throw new Error('origine non ammessa'); };
   ipcMain.handle('tavolo:info', async e => {
@@ -392,6 +393,30 @@ function bridge(){
     if (process.env.TAVOLO_NOOPEN) return { ok: true, path: abs };
     const err = await shell.openPath(abs);
     return err ? { ok: false, error: err } : { ok: true, path: abs };
+  });
+  /* il menu del tasto destro: quello del sistema (macOS, Windows), come in Visual Studio Code. items: [{label, enabled,
+     accelerator, role} | {type:'separator'}] → l'indice della voce scelta, -1 se il menu si chiude senza scelta.
+     Taglia, Copia e Incolla sono voci del sistema (role): agiscono sul campo che ha il fuoco e non tornano indietro.
+     Le scorciatoie si mostrano soltanto: le tiene già l'editor. Per le prove: TAVOLO_MENU_PICK=<etichetta> sceglie
+     quella voce senza mostrare il menu (con un'etichetta che non c'è, nessuna scelta). */
+  ipcMain.handle('tavolo:menu', (e, items) => {
+    ours(e);
+    const list = (Array.isArray(items) ? items : []).slice(0, 60);
+    if (process.env.TAVOLO_MENU_PICK !== undefined) return list.findIndex(it => it && it.label === process.env.TAVOLO_MENU_PICK && it.enabled !== false);
+    const win = winOf(e);
+    return new Promise(res => {
+      let done = false;
+      const end = k => { if (!done){ done = true; res(k); } };
+      const tpl = keys => list.map((it, i) => !it || it.type === 'separator' ? { type: 'separator' } : {
+        label: String(it.label || ''), enabled: it.enabled !== false,
+        ...(MENU_ROLES.has(it.role) ? { role: it.role } : { click: () => end(i) }),
+        ...(keys && it.accelerator ? { accelerator: String(it.accelerator), registerAccelerator: false } : {}),
+      });
+      let m;
+      try { m = Menu.buildFromTemplate(tpl(true)); } catch (err) { m = Menu.buildFromTemplate(tpl(false)); }
+      /* la scelta arriva prima della chiusura; senza scelta resta -1 */
+      m.popup({ window: win, callback: () => setTimeout(() => end(-1), 50) });
+    });
   });
   ipcMain.handle('tavolo:prefs:get', e => { ours(e); return prefs(); });
   ipcMain.handle('tavolo:prefs:set', (e, patch) => { ours(e); return setPrefs(patch); });

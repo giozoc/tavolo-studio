@@ -78,7 +78,7 @@ const Nav = (() => {
     monaco.languages.registerFoldingRangeProvider('latex', { provideFoldingRanges: model => folding(model) });
     const K = monaco.KeyMod, C = monaco.KeyCode;
     ed.addCommand(K.CtrlCmd | K.Shift | C.Digit7, () => ed.getAction('editor.action.commentLine').run());
-    ed.addAction({ id: 'tavolo.definizione', label: 'Vai alla definizione', keybindings: [C.F12], contextMenuGroupId: 'navigation', contextMenuOrder: 1, run: () => definition() });
+    ed.addAction({ id: 'tavolo.definizione', label: 'Vai alla definizione', keybindings: [C.F12], run: () => definition() });
     /* Cmd/Ctrl+clic su \ref, \cite, \input */
     ed.onMouseUp(e => {
       const ev = e.event, mod = navigator.platform.startsWith('Mac') ? ev.metaKey : ev.ctrlKey;

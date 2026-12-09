@@ -171,10 +171,11 @@ try {
   await f.click('.ti[data-rel="cap"]');   /* la cartella selezionata: il nuovo va lì dentro */
   await f.click('#f-newdir'); await win.keyboard.type('figure'); await win.keyboard.press('Enter');
   check('E1: nuova cartella dentro quella selezionata', await until(() => existsSync(path.join(proj, 'cap', 'figure')) && f.evaluate(() => !!document.querySelector('.ti[data-rel="cap/figure"]'))));
-  /* rinomina dal menu contestuale */
+  /* rinomina dal menu contestuale: è quello del sistema; TAVOLO_MENU_PICK (nel processo principale) sceglie la voce */
+  const pick = label => app.evaluate((x, l) => { process.env.TAVOLO_MENU_PICK = l; }, label);
+  await pick('Rinomina…');
   await f.click('.ti[data-rel="capitolo2.tex"]', { button: 'right' });
-  check('E1: menu contestuale con Rinomina ed Elimina', await f.evaluate(() => { const t = document.getElementById('ctx').innerText; return !document.getElementById('ctx').hidden && t.includes('Rinomina') && t.includes('Elimina') && t.includes('Nuovo file qui'); }));
-  await f.click('#ctx button:has-text("Rinomina")');
+  check('E1: menu contestuale con Rinomina ed Elimina', await f.evaluate(() => { const t = EditorTeX.lastMenu || []; return t.includes('Rinomina…') && t.includes('Elimina…') && t.includes('Nuovo file qui'); }));
   await win.keyboard.type('secondo'); await win.keyboard.press('Enter');   /* il nome senza l'estensione è già selezionato */
   check('E1: rinomina: il file sul disco e la sua scheda', await until(() => existsSync(path.join(proj, 'secondo.tex')) && !existsSync(path.join(proj, 'capitolo2.tex')) && f.evaluate(() => !!document.querySelector('#tabs .tab[data-rel="secondo.tex"]'))));
   /* F2 dalla tastiera, su una cartella */
@@ -183,7 +184,8 @@ try {
   check('E1: F2 rinomina anche le cartelle', await until(() => existsSync(path.join(proj, 'cap', 'disegni')) && !existsSync(path.join(proj, 'cap', 'figure'))));
   /* elimina: la conferma del sistema (qui finta), poi nel cestino */
   await app.evaluate(({ dialog }) => { globalThis.__ask = []; dialog.showMessageBox = async (w, o) => { globalThis.__ask.push((o || w).message); return { response: 0 }; }; });
-  await f.click('.ti[data-rel="secondo.tex"]', { button: 'right' }); await f.click('#ctx button:has-text("Elimina")');
+  await pick('Elimina…');
+  await f.click('.ti[data-rel="secondo.tex"]', { button: 'right' });
   await sleep(500);
   check('E1: «Annulla» nella conferma lascia il file', existsSync(path.join(proj, 'secondo.tex')) && (await app.evaluate(() => globalThis.__ask))[0] === 'Eliminare «secondo.tex»?', await app.evaluate(() => globalThis.__ask));
   await app.evaluate(({ dialog }) => { dialog.showMessageBox = async () => ({ response: 1 }); });

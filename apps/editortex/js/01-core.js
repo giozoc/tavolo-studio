@@ -99,6 +99,52 @@ const Layout = (() => {
   return { apply };
 })();
 
+/* ---------- il menu del tasto destro ----------
+   Nell'app per PC è quello del sistema (macOS, Windows), come in Visual Studio Code; senza l'app uno disegnato qui (#ctx).
+   items: [{label, run, key, role, enabled} | '-']. key è la scorciatoia da mostrare (formato Electron: CmdOrCtrl+E);
+   role 'cut' | 'copy' | 'paste' | 'selectAll' fa la voce del sistema (senza l'app si usa run). */
+const Ctx = (() => {
+  const box = $('ctx');
+  let back = null;   /* dove torna il fuoco chiudendo il menu disegnato */
+  function hide(){ if (box.hidden) return; box.hidden = true; if (back && back.isConnected) back.focus(); back = null; }
+  function drawn(x, y, items){
+    back = document.activeElement;
+    box.innerHTML = items.map((it, i) => it === '-' ? '<hr>'
+      : `<button type="button" role="menuitem" data-i="${i}"${it.enabled === false ? ' disabled' : ''}><span>${esc(it.label)}</span>${it.key ? `<kbd>${esc(keyText(it.key))}</kbd>` : ''}</button>`).join('');
+    box.hidden = false;
+    const r = box.getBoundingClientRect();
+    box.style.left = Math.max(4, Math.min(x, innerWidth - r.width - 6)) + 'px';
+    box.style.top = Math.max(4, Math.min(y, innerHeight - r.height - 6)) + 'px';
+    box.onclick = e => { const b = e.target.closest('button'); if (!b || b.disabled) return; hide(); const it = items[+b.dataset.i]; it.run && it.run(); };
+    box.querySelector('button:not([disabled])')?.focus();
+  }
+  const mac = navigator.platform.startsWith('Mac');
+  const keyText = k => mac ? k.replace(/CmdOrCtrl\+/g, '⌘').replace(/Shift\+/g, '⇧').replace(/Alt\+/g, '⌥') : k.replace(/CmdOrCtrl/g, 'Ctrl').replace(/Shift/g, 'Maiusc');
+  box.addEventListener('keydown', e => {
+    const bs = [...box.querySelectorAll('button:not([disabled])')]; const k = bs.indexOf(document.activeElement);
+    if (e.key === 'Escape') hide();
+    else if (e.key === 'ArrowDown') bs[(k + 1) % bs.length].focus();
+    else if (e.key === 'ArrowUp') bs[(k + bs.length - 1) % bs.length].focus();
+    else return;
+    e.preventDefault();
+  });
+  addEventListener('pointerdown', e => { if (!box.hidden && !box.contains(e.target)) hide(); }, true);
+  addEventListener('blur', hide);
+  /* x, y: dove si è cliccato (per il menu disegnato; quello del sistema si apre sotto il puntatore) */
+  async function show(x, y, items){
+    items = items.filter((it, i, a) => it !== '-' || (i > 0 && a[i - 1] !== '-' && i < a.length - 1));
+    EditorTeX.lastMenu = items.map(it => it === '-' ? '-' : it.label);   /* per le prove */
+    if (D && D.menu){
+      const k = await D.menu(items.map(it => it === '-' ? { type: 'separator' } : { label: it.label, enabled: it.enabled !== false, accelerator: it.key, role: it.role }));
+      const it = items[k];
+      if (it && it !== '-' && it.run) it.run();
+      return;
+    }
+    drawn(x, y, items);
+  }
+  return { show, hide };
+})();
+
 /* ---------- barra delle attività ---------- */
 const Activity = (() => {
   let panel = store.get('panel');

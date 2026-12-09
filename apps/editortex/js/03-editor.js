@@ -48,6 +48,8 @@ const Editor = (() => {
       quickSuggestions: { other: true, comments: false, strings: false }, wordBasedSuggestions: 'off', suggestOnTriggerCharacters: true,
       suggest: { showWords: false, snippetsPreventQuickSuggestions: false }, tabCompletion: 'off',
       folding: true, showFoldingControls: 'mouseover',
+      /* il menu del tasto destro è quello del sistema (sotto, con Ctx di 01-core.js), non quello disegnato da Monaco */
+      contextmenu: false,
       fixedOverflowWidgets: true, overflowWidgetsDomNode: over,
       padding: { top: 8, bottom: 8 },
       ariaLabel: 'Codice LaTeX',
@@ -63,6 +65,7 @@ const Editor = (() => {
       Bus.emit('cursor', cur && cur.rel, e.position);
     });
     Bus.on('theme', d => monaco.editor.setTheme(d ? 'tavolo-scuro' : 'tavolo-chiaro'));
+    ed.onContextMenu(e => contextMenu(e));
     /* completamento, piegatura, definizioni (fase E5) si registrano qui */
     Bus.emit('monaco', monaco, ed);
     addEventListener('beforeunload', () => { for (const t of tabs) if (t.dirty) flush(t); });
@@ -70,6 +73,39 @@ const Editor = (() => {
     addEventListener('blur', () => flushAll());
     document.addEventListener('visibilitychange', () => { if (document.hidden) flushAll(); });
     return ed;
+  }
+
+  /* ---------- il menu del tasto destro nel codice (come in Visual Studio Code) ----------
+     Il cursore va dove si è cliccato, se lì non c'è già una selezione; poi il menu del sistema. */
+  function contextMenu(e){
+    const ev = e.event; ev.preventDefault(); ev.stopPropagation();
+    const model = ed.getModel(); if (!model) return;
+    const p = e.target && e.target.position;
+    if (p && !ed.getSelections().some(s => s.containsPosition(p))) ed.setPosition(p);
+    ed.focus();
+    const pos = ed.getPosition(), sel = ed.getSelection();
+    const run = id => () => { ed.focus(); const a = ed.getAction(id); if (a) a.run(); else ed.trigger('menu', id, null); };
+    const tex = /\.(tex|ltx)$/i.test(cur && cur.rel || '');
+    const obj = tex && typeof Ponte !== 'undefined' ? Ponte.under()[0] : null;
+    const OBJ = { formula: 'la formula', tabella: 'la tabella', tikz: 'la figura' }, APP = { mathtex: 'MathTeX', tabletex: 'TableTeX', tikz: 'TikZ' };
+    const def = tex && typeof Nav !== 'undefined' && Nav.argAt(model.getLineContent(pos.lineNumber), pos.column);
+    const has = sel && !sel.isEmpty();
+    Ctx.show(ev.posx, ev.posy, [
+      ...(tex ? [{ label: 'Vai alla definizione', key: 'F12', enabled: !!def, run: () => Nav.definition() }] : []),
+      ...(obj ? [{ label: `Apri ${OBJ[obj.kind]} in Tavolo ${APP[obj.app]}`, key: 'CmdOrCtrl+E', run: () => EditorTeX.command('object') }] : []),
+      { label: 'Cambia tutte le occorrenze', key: 'CmdOrCtrl+F2', run: run('editor.action.changeAll') },
+      '-',
+      { label: 'Taglia', key: 'CmdOrCtrl+X', role: 'cut', enabled: has, run: run('editor.action.clipboardCutAction') },
+      { label: 'Copia', key: 'CmdOrCtrl+C', role: 'copy', enabled: has, run: run('editor.action.clipboardCopyAction') },
+      { label: 'Incolla', key: 'CmdOrCtrl+V', role: 'paste', run: run('editor.action.clipboardPasteAction') },
+      '-',
+      ...(tex ? [{ label: 'Commenta o scommenta', key: 'CmdOrCtrl+/', run: run('editor.action.commentLine') }] : []),
+      { label: 'Seleziona tutto', key: 'CmdOrCtrl+A', run: () => { ed.focus(); ed.setSelection(model.getFullModelRange()); } },
+      '-',
+      { label: 'Cerca', key: 'CmdOrCtrl+F', run: run('actions.find') },
+      { label: 'Sostituisci', key: navigator.platform.startsWith('Mac') ? 'Alt+CmdOrCtrl+F' : 'CmdOrCtrl+H', run: run('editor.action.startFindReplaceAction') },
+      { label: 'Tavolozza dei comandi', key: 'F1', run: run('editor.action.quickCommand') },
+    ]);
   }
 
   /* ---------- schede ---------- */

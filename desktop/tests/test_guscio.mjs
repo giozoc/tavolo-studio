@@ -58,7 +58,7 @@ try {
   const prefs = await app.evaluate(({ BrowserWindow }) => { const p = BrowserWindow.getAllWindows()[0].webContents.getLastWebPreferences(); return { ci: p.contextIsolation, ni: p.nodeIntegration, sb: p.sandbox, ws: p.webSecurity }; });
   check('A1: contextIsolation, niente nodeIntegration, sandbox', prefs.ci === true && prefs.ni === false && prefs.sb === true && prefs.ws !== false, prefs);
   const seen = await win.evaluate(() => ({ require: typeof require, process: typeof process, keys: Object.keys(window.tavoloDesktop || {}), folder: Object.keys((window.tavoloDesktop || {}).folder || {}) }));
-  check('A1: il frontend non vede Node, solo window.tavoloDesktop (info, folder, prefs)', seen.require === 'undefined' && seen.process === 'undefined' && seen.keys.sort().join() === 'folder,info,prefs', seen);
+  check('A1: il frontend non vede Node, solo window.tavoloDesktop (info, folder, menu, prefs)', seen.require === 'undefined' && seen.process === 'undefined' && seen.keys.sort().join() === 'folder,info,menu,prefs', seen);
   check('E6: della cartella solo quello che usa l\'EditorTeX (niente open, write, closeFile)', ['open', 'write', 'closeFile'].every(k => !seen.folder.includes(k)) && ['read', 'save', 'build'].every(k => seen.folder.includes(k)), seen.folder);
   const info = await win.evaluate(() => window.tavoloDesktop.info());
   check('A1: tavoloDesktop.info() dice la versione del guscio', info.version === '0.1.0' && info.engine === null, info);
