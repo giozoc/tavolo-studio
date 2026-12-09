@@ -3,7 +3,7 @@
    pdflatex, compilazioni vere: indice, riferimenti, bibliografia con BibTeX e un file incluso; un errore nel file
    incluso con la riga giusta; il limite di tempo; il motore che manca. cd desktop && node tests/test_build.mjs */
 import { createRequire } from 'node:module';
-import { mkdtempSync, rmSync, writeFileSync, mkdirSync, existsSync, readFileSync, statSync, realpathSync, readdirSync } from 'node:fs';
+import { mkdtempSync, rmSync, writeFileSync, mkdirSync, existsSync, readFileSync, statSync, realpathSync, readdirSync, chmodSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 
@@ -106,6 +106,20 @@ try {
   r = await build.compileDocument({ dir: path.join(tmp, 'x'), texDir: tmp, main: 'a.tex', job: 'a', engine: null, engineName: 'pdflatex' });
   check('motore: senza nessun LaTeX, il consiglio di installarne uno', !r.ok && /MiKTeX|MacTeX/.test(r.hint), r);
   check('motore: «Rerun» si riconosce nei messaggi di LaTeX e dei pacchetti', ['LaTeX Warning: Label(s) may have changed. Rerun to get cross-references right.', 'Package rerunfilecheck Warning: File `x.out\' has changed.\n(rerunfilecheck)                Rerun to get outlines right', 'Package biblatex Warning: Please rerun LaTeX.'].every(s => build.RERUN.test(s)) && !build.RERUN.test('Output written on a.pdf'));
+
+  /* MiKTeX finto: i pacchetti che mancano si installano da soli (--enable-installer); se si ferma con il log tagliato
+     (un pacchetto che non è riuscito a installare), il consiglio */
+  if (process.platform !== 'win32'){
+    const M = path.join(tmp, 'finto'); mkdirSync(M);
+    writeFileSync(path.join(M, 'a.tex'), 'x');
+    const fake = path.join(M, 'pdflatex.sh');
+    writeFileSync(fake, '#!/bin/sh\necho "$@" > a.log\necho "(a.tex (/miktex/tex/latex/beamer/beamer.cls" >> a.log\nexit 1\n'); chmodSync(fake, 0o755);
+    r = await build.compileDocument({ ...folder.docDir(M, 'a.tex'), main: 'a.tex', job: 'a', engine: { path: fake, miktex: true }, engineName: 'pdflatex', timeout: 10000 });
+    check('MiKTeX: i pacchetti che mancano si installano da soli (--enable-installer)', /--enable-installer/.test(r.log.split('\n')[0]), r.log);
+    check('MiKTeX: log tagliato senza errore → il consiglio (connessione, Aggiornamenti)', !r.ok && /MiKTeX si è fermato/.test(r.hint || ''), r.hint);
+    r = await build.compileDocument({ ...folder.docDir(M, 'a.tex'), main: 'a.tex', job: 'a', engine: { path: fake, miktex: false }, engineName: 'pdflatex', timeout: 10000 });
+    check('TeX Live: niente --enable-installer (è un\'opzione di MiKTeX)', !/--enable-installer/.test(r.log) && !/MiKTeX si è fermato/.test(r.hint || ''), r.log);
+  }
 
   // ---------- compilazioni vere ----------
   const eng = process.env.TAVOLO_PDFLATEX === 'none' ? null : await tex.find();

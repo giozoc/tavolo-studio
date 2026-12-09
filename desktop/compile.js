@@ -149,6 +149,8 @@ async function compile(req, engine, { tmp = os.tmpdir(), folder = null } = {}){
       }
     }
     const args = ['-interaction=nonstopmode', '-halt-on-error', '-no-shell-escape'];
+    /* MiKTeX: i pacchetti che mancano si installano da soli (MIKTEX_INSTALLER) */
+    if (engine.miktex) args.push(...MIKTEX_INSTALLER);
     if (req.synctex !== false) args.push('-synctex=1');
     args.push(job + '.tex');
     let r = null, left = timeout;
@@ -182,6 +184,11 @@ async function compile(req, engine, { tmp = os.tmpdir(), folder = null } = {}){
 }
 
 /* ---------- MiKTeX e i pacchetti mancanti ---------- */
+/* pdflatex parte nascosto (niente finestra nera a ogni compilazione), e con lui resterebbe nascosta la finestra di
+   MiKTeX che chiede se installare un pacchetto mancante: la compilazione si fermerebbe a metà, con il log tagliato.
+   Con --enable-installer MiKTeX lo installa da solo, senza chiedere, solo per le compilazioni di Tavolo (come cliccare
+   «Installa» nella sua finestra). Vale per pdflatex, xelatex, lualatex e bibtex di MiKTeX (non per Biber). */
+const MIKTEX_INSTALLER = ['--enable-installer'];
 const MIKTEX_HINT = 'MiKTeX deve scaricare dei pacchetti: apri MiKTeX Console → Impostazioni e scegli «Installa sempre i pacchetti mancanti», poi riprova';
 function missingFiles(log){
   const out = new Set();
@@ -224,4 +231,4 @@ class Queue {
   }
 }
 
-module.exports = { find, candidates, version, compile, run, safeName, Queue, missingFiles, engineNotes, MIKTEX_HINT, WIN };
+module.exports = { MIKTEX_INSTALLER, find, candidates, version, compile, run, safeName, Queue, missingFiles, engineNotes, MIKTEX_HINT, WIN };

@@ -124,7 +124,7 @@ async function compileDocument(opt){
     TEXINPUTS: paths, BIBINPUTS: '.' + D + texDir + D + (process.env.BIBINPUTS || ''), BSTINPUTS: '.' + D + texDir + D + (process.env.BSTINPUTS || '') };
   const input = /[\s{}%#]/.test(main) ? `"${main}"` : main;
   const args = ['-interaction=nonstopmode', '-halt-on-error', '-file-line-error', '-no-shell-escape', '-synctex=1', `-jobname=${job}`];
-  if (engine.miktex) args.push('-max-print-line=10000');
+  if (engine.miktex) args.push('-max-print-line=10000', ...tex.MIKTEX_INSTALLER);   /* i pacchetti mancanti si installano da soli */
   args.push(`\\input{${input}}`);
 
   let left = timeout, r = null, log = '', blg = null, bibTool = null, bibFail = false;
@@ -151,7 +151,7 @@ async function compileDocument(opt){
         bibTool = tool;
         const exe = findTool(tool, engine);
         if (!exe) return res({ log, error: `${tool === 'biber' ? 'Biber' : 'BibTeX'} non trovato: serve per la bibliografia`, hint: installHint(tool, engine), bibTool });
-        const bargs = tool === 'biber' ? [`--input-directory=${texDir}`, job] : [job];
+        const bargs = tool === 'biber' ? [`--input-directory=${texDir}`, job] : [...(engine.miktex ? tex.MIKTEX_INSTALLER : []), job];
         const b = await tex.run(exe, bargs, dir, env, left);
         left -= b.ms; passes.push(tool);
         blg = (await readOr(path.join(dir, job + '.blg'), 'utf8')) || b.out || '';
@@ -185,6 +185,9 @@ async function compileDocument(opt){
     if (prevPdf){ const now = await readOr(outPdf); if (!now || !now.equals(prevPdf)) await fsp.writeFile(outPdf, prevPdf).catch(() => {}); }
     else await fsp.rm(outPdf, { force: true }).catch(() => {});
   }
+  /* MiKTeX che si ferma senza un errore nel log (tagliato a metà): di solito un pacchetto che non è riuscito a installare */
+  if (!out.ok && engine.miktex && !r.killed && r.code !== -1 && !out.hint && !/^! /m.test(log))
+    out.hint = 'MiKTeX si è fermato mentre cercava un pacchetto che manca e non è riuscito a installarlo: controlla la connessione a Internet, apri MiKTeX Console → Aggiornamenti, poi riprova.';
   if (bibFail && out.ok && !out.error) out.warning = `${bibTool === 'biber' ? 'Biber' : 'BibTeX'} non è riuscito: la bibliografia può mancare o essere vecchia`;
   if (out.ok && opt.pdf && path.resolve(opt.pdf) === path.resolve(outPdf)) out.saved = path.basename(opt.pdf);   /* già al suo posto */
   else if (out.ok && opt.pdf){
