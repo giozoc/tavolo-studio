@@ -32,7 +32,7 @@ Prima di cominciare conviene fare il commit del lavoro di adesso (compilazione, 
 
 - **Il codice è la verità.** L'EditorTeX non riscrive mai il documento da solo: cambia solo il tratto toccato (dalla tastiera o da un ponte), come in tutta la famiglia Tavolo.
 - **Il PDF è quello vero**, compilato con il LaTeX del computer (MiKTeX, MacTeX, TeX Live). Niente anteprima HTML nell'EditorTeX.
-- **Tutto sul disco, nella cartella del progetto**: il `.tex` si salva da solo; i file di servizio di LaTeX stanno in `.tavolo/` accanto al `.tex` (fase A2+); il PDF accanto al `.tex`. Nient'altro sul computer.
+- **Tutto sul disco, nella cartella del progetto**: il `.tex` si salva da solo; si compila nella cartella del `.tex`, come LaTeX da solo: i file di servizio e il PDF stanno accanto al `.tex` (fino a dicembre 2026 i file di servizio stavano in `.tavolo/`, con una copia delle sottocartelle e del PDF).
 - **I tre editor del sito non cambiano** nel loro uso: ricevono un tratto di codice e lo restituiscono con il protocollo dei ponti che c'è già.
 - **Frontend statico**: JavaScript vanilla, script numerati, niente bundler nel repository. **Monaco** (decisione 1) si include nella sua distribuzione già pronta (`min/vs`, con il suo loader), a versione fissa e con la licenza, dentro l'app: funziona anche senza rete.
 - **Sicurezza di TeX** come nella fase A2: mai `-shell-escape`, `openin_any=p` e `openout_any=p`, limite di tempo, percorsi controllati.

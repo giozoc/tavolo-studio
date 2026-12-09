@@ -8,14 +8,22 @@
    - resolve(dir, rel): il percorso vero di un file della cartella, oppure null (niente percorsi assoluti, «..», link
      simbolici che portano fuori)
    - read/save: un file di testo sul disco; la scrittura passa da un file temporaneo e un rename (mai un file mezzo scritto)
-   - buildDir(dir, rel, job): dove LaTeX lavora per quel .tex: <cartella del .tex>/.tavolo/<nome>/<frame|documento>;
-     tutti i file di servizio (.aux, .log, .synctex.gz, .nav, .snm, .toc, .out, .vrb) restano lì
+   - docDir(dir, rel): dove LaTeX compila il documento (Tavolo EditorTeX): nella cartella del .tex, come LaTeX da solo;
+     i file di servizio (.aux, .log, .toc, .bbl, .synctex.gz…) e il PDF restano lì, accanto al .tex
+   - buildDir(dir, rel, job): una cartella di lavoro fuori dal progetto (<tmp>/tavolo-studio-build/…) per compile.js,
+     che ci scrive un suo .tex; removeBuild(root) la toglie
+   - removeLegacy(dir, rel): la vecchia .tavolo accanto al .tex (fino a dicembre 2026), che si toglie
    - Watch: avvisa quando la cartella cambia fuori da Tavolo (un altro editor, Git), ignorando .tavolo e le nostre scritture */
 const fs = require('fs');
 const fsp = fs.promises;
 const path = require('path');
 
-const BUILD = '.tavolo';
+const os = require('os');
+const crypto = require('crypto');
+
+const BUILD = '.tavolo';   /* la vecchia cartella dei file di servizio accanto al .tex (fino a dicembre 2026) */
+/* per le prove: TAVOLO_BUILD_ROOT al posto della cartella temporanea del sistema */
+const buildRoot = () => path.join(process.env.TAVOLO_BUILD_ROOT || os.tmpdir(), 'tavolo-studio-build');
 const MAX_FILES = 3000, MAX_DEPTH = 8, MAX_TEXT = 5 * 1024 * 1024;
 const KIND = [
   [/\.(tex|ltx)$/i, 'tex'], [/\.(sty|cls|bib|bst)$/i, 'tex-aux'],
@@ -133,18 +141,41 @@ async function rename(dir, from, to){
 
 /* il nome del lavoro per LaTeX: il nome del file se è semplice, altrimenti «documento» */
 const stemOf = rel => path.posix.basename(rel).replace(/\.(tex|ltx)$/i, '');
-const jobName = rel => { const s = stemOf(rel); return /^[\w.-]{1,80}$/.test(s) && !/^main$/i.test(s) ? s : 'documento'; };
+const jobName = rel => { const s = stemOf(rel); return /^[\w.-]{1,80}$/.test(s) ? s : 'documento'; };
 
-/* <cartella del .tex>/.tavolo/<nome>/<job>; la crea, e su Windows nasconde .tavolo */
+/* il documento si compila nella cartella del suo .tex: lì restano i file di servizio e il PDF */
+function docDir(dir, rel){
+  const abs = resolve(dir, rel); if (!abs) throw new Error('File non ammesso: ' + rel);
+  return { dir: path.dirname(abs), texDir: path.dirname(abs), pdf: path.join(path.dirname(abs), stemOf(rel) + '.pdf') };
+}
+/* per compile.js (che scrive un suo .tex): <tmp>/tavolo-studio-build/<impronta>/<frame|documento>, fuori dal progetto */
 function buildDir(dir, rel, job){
   const abs = resolve(dir, rel); if (!abs) throw new Error('File non ammesso: ' + rel);
-  const base = path.join(path.dirname(abs), BUILD);
-  const fresh = !fs.existsSync(base);
-  const safe = stemOf(rel).replace(/[^\w.-]+/g, '_').slice(0, 80) || 'documento';
-  const d = path.join(base, safe, job === 'documento' ? 'documento' : 'frame');
+  let real = abs; try { real = fs.realpathSync(abs); } catch (e) {}
+  const safe = stemOf(rel).replace(/[^\w.-]+/g, '_').slice(0, 40) || 'documento';
+  const root = path.join(buildRoot(), safe + '-' + crypto.createHash('sha1').update(real).digest('hex').slice(0, 12));
+  const d = path.join(root, job === 'documento' ? 'documento' : 'frame');
   fs.mkdirSync(d, { recursive: true });
-  if (fresh && process.platform === 'win32'){ try { require('child_process').spawn('attrib', ['+h', base], { windowsHide: true }); } catch (e) {} }
-  return { dir: d, texDir: path.dirname(abs), pdf: path.join(path.dirname(abs), stemOf(rel) + '.pdf') };
+  return { dir: d, root, texDir: path.dirname(abs), pdf: path.join(path.dirname(abs), stemOf(rel) + '.pdf') };
+}
+/* toglie una cartella di lavoro: solo se sta davvero dentro quella di Tavolo */
+function removeBuild(root){
+  const base = buildRoot(), r = path.resolve(String(root || ''));
+  if (path.dirname(r) !== base) return false;
+  try { fs.rmSync(r, { recursive: true, force: true }); return true; } catch (e) { return false; }
+}
+/* la vecchia .tavolo/<nome> accanto al .tex (con dentro una copia delle sottocartelle e del PDF): si toglie, e
+   .tavolo stessa se resta vuota. Dentro c'erano solo file di servizio scritti da Tavolo */
+function removeLegacy(dir, rel){
+  const abs = resolve(dir, rel); if (!abs) return false;
+  const base = path.join(path.dirname(abs), BUILD);
+  const safe = stemOf(rel).replace(/[^\w.-]+/g, '_').slice(0, 80) || 'documento';
+  const mine = path.join(base, safe);
+  if (!fs.existsSync(mine)) return false;
+  for (const j of ['documento', 'frame']) try { fs.rmSync(path.join(mine, j), { recursive: true, force: true }); } catch (e) {}
+  try { fs.rmdirSync(mine); } catch (e) {}
+  try { fs.rmdirSync(base); } catch (e) {}
+  return !fs.existsSync(mine);
 }
 
 /* ---------- osservare la cartella ---------- */
@@ -170,4 +201,4 @@ class Watch {
   close(){ clearTimeout(this.t); try { this.w && this.w.close(); } catch (e) {} }
 }
 
-module.exports = { list, resolve, read, save, create, rename, isText, okName, buildDir, jobName, stemOf, Watch, BUILD };
+module.exports = { list, resolve, read, save, create, rename, isText, okName, docDir, buildDir, removeBuild, removeLegacy, buildRoot, jobName, stemOf, Watch, BUILD };

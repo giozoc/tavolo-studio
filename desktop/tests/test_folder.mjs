@@ -13,6 +13,8 @@ const require = createRequire(import.meta.url);
 const DESK = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const folder = require(path.join(DESK, 'folder.js'));
 const tex = require(path.join(DESK, 'compile.js'));
+/* le cartelle di lavoro di LaTeX in una cartella delle prove, non in quella temporanea vera */
+process.env.TAVOLO_BUILD_ROOT = mkdtempSync(path.join(tmpdir(), 'tavolo-prove-build-'));
 const results = [];
 function check(name, ok, detail = ''){
   results.push([name, !!ok]);
@@ -78,11 +80,19 @@ try {
   // --- dove lavora LaTeX ---
   const real = (await import('node:fs')).realpathSync(dir);
   const b = folder.buildDir(dir, 'lezione.tex', 'frame');
-  check('A2+: i file di servizio vanno in .tavolo/<nome>/frame accanto al .tex', b.dir === path.join(real, '.tavolo', 'lezione', 'frame') && existsSync(b.dir) && b.pdf === path.join(real, 'lezione.pdf'), b);
+  check('A2+: i file di servizio vanno fuori dal progetto, nella cartella temporanea di Tavolo', b.dir.startsWith(folder.buildRoot() + path.sep) && path.basename(b.dir) === 'frame' && existsSync(b.dir) && !b.dir.startsWith(real) && b.pdf === path.join(real, 'lezione.pdf'), b);
   const b2 = folder.buildDir(dir, 'cap/uno.tex', 'documento');
-  check('A2+: per un .tex in una sottocartella, .tavolo sta accanto a lui', b2.dir === path.join(real, 'cap', '.tavolo', 'uno', 'documento') && b2.texDir === path.join(real, 'cap'), b2);
-  check('A2+: nome del lavoro: quello del file, se semplice', folder.jobName('lezione.tex') === 'lezione' && folder.jobName('cap/la mia lezione.tex') === 'documento' && folder.jobName('main.tex') === 'documento');
-  rmSync(path.join(dir, 'cap', '.tavolo'), { recursive: true, force: true });
+  check('A2+: ogni .tex ha la sua cartella di lavoro; il PDF va accanto al .tex', b2.root !== b.root && path.basename(b2.dir) === 'documento' && b2.texDir === path.join(real, 'cap') && b2.pdf === path.join(real, 'cap', 'uno.pdf'), b2);
+  check('A2+: lo stesso .tex ha sempre la stessa cartella di lavoro (i file di servizio servono la volta dopo)', folder.buildDir(dir, 'cap/uno.tex', 'documento').dir === b2.dir);
+  check('A2+: nome del lavoro: quello del file, se semplice', folder.jobName('lezione.tex') === 'lezione' && folder.jobName('cap/la mia lezione.tex') === 'documento' && folder.jobName('main.tex') === 'main');
+  const dd = folder.docDir(dir, 'cap/uno.tex');
+  check('E2: il documento si compila nella cartella del suo .tex (lì i file di servizio e il PDF)', dd.dir === path.join(real, 'cap') && dd.texDir === dd.dir && dd.pdf === path.join(real, 'cap', 'uno.pdf'), dd);
+  check('A2+: removeBuild toglie la cartella di lavoro, e solo dentro quella di Tavolo', folder.removeBuild(b2.root) && !existsSync(b2.root) && !folder.removeBuild(real) && existsSync(real));
+  /* la vecchia .tavolo accanto al .tex (copia delle sottocartelle e del PDF) si toglie */
+  mkdirSync(path.join(dir, 'cap', '.tavolo', 'uno', 'documento', 'img'), { recursive: true });
+  writeFileSync(path.join(dir, 'cap', '.tavolo', 'uno', 'documento', 'uno.pdf'), 'x');
+  check('A2+: removeLegacy toglie la vecchia .tavolo/<nome>, e .tavolo se resta vuota', folder.removeLegacy(dir, 'cap/uno.tex') && !existsSync(path.join(dir, 'cap', '.tavolo')) && existsSync(path.join(dir, 'cap', 'uno.tex')));
+  mkdirSync(path.join(dir, '.tavolo'), { recursive: true });   /* per le prove dell'osservatore qui sotto */
 
   // --- osservare la cartella ---
   const seen = { list: 0, files: [] };
@@ -140,7 +150,7 @@ try {
     check('A2+: il frame si compila nella cartella, ignorando main.tex e main.aux di un altro editor', r.ok && /beamer\.cls/.test(r.log) && !/rottissimo/.test(r.log) && Buffer.from(r.pdf.slice(0, 5)).toString() === '%PDF-', [r.error, r.log.slice(-400)]);
     check('A2+: l\'immagine e il capitolo si prendono dalla cartella del .tex', /img\/logo\.png/.test(r.log) && /cap[\\/]uno\.tex/.test(r.log), r.log.slice(-600));
     const inBuild = readdirSync(fb.dir);
-    check('A2+: i file di servizio restano in .tavolo (aux, log, synctex, vrb…)', ['main.aux', 'main.log', 'main.synctex.gz', 'main.vrb', 'main.pdf'].every(n => inBuild.includes(n)), inBuild);
+    check('A2+: i file di servizio restano nella cartella di lavoro (aux, log, synctex, vrb…)', ['main.aux', 'main.log', 'main.synctex.gz', 'main.vrb', 'main.pdf'].every(n => inBuild.includes(n)), inBuild);
     const after = tree(dir).filter(x => !x.startsWith('.tavolo/'));
     check('A2+: fuori da .tavolo la cartella non cambia', JSON.stringify(after) === JSON.stringify(before.filter(x => !x.startsWith('.tavolo/'))), [before, after]);
     writeFileSync(path.join(fb.dir, 'main.aux'), '\\rotto{');
@@ -150,7 +160,7 @@ try {
     const db = folder.buildDir(dir, 'lezione.tex', 'documento');
     const d = await tex.compile({ tex: LEZ, synctex: false, passes: 2, job: 'documento', timeout: 180000 }, en, { folder: { dir: db.dir, texDir: db.texDir, job: folder.jobName('lezione.tex'), pdf: db.pdf } });
     check('A2+: il documento si compila e il PDF va accanto al .tex', d.ok && !/rottissimo/.test(d.log) && d.saved === 'lezione.pdf' && readFileSync(path.join(dir, 'lezione.pdf')).subarray(0, 5).toString() === '%PDF-', [d.error, d.saved]);
-    check('A2+: i file di servizio del documento in .tavolo/lezione/documento', readdirSync(db.dir).includes('lezione.aux') && readdirSync(db.dir).includes('lezione.log'), readdirSync(db.dir));
+    check('A2+: i file di servizio del documento nella sua cartella di lavoro', readdirSync(db.dir).includes('lezione.aux') && readdirSync(db.dir).includes('lezione.log'), readdirSync(db.dir));
     const ed = await tex.compile({ tex: LEZ.replace('Ciao', 'Ciao \\foo'), synctex: false, passes: 2, job: 'documento', timeout: 180000 }, en, { folder: { dir: db.dir, texDir: db.texDir, job: 'lezione', pdf: db.pdf } });
     check('A2+: con un errore il PDF vecchio accanto al .tex resta, e l\'.aux si toglie', !ed.ok && !ed.saved && existsSync(path.join(dir, 'lezione.pdf')) && !existsSync(path.join(db.dir, 'lezione.aux')), [ed.ok, ed.saved]);
 
@@ -171,4 +181,5 @@ x
 }
 const failed = results.filter(r => !r[1]);
 console.log(`\n${results.length - failed.length}/${results.length} OK`);
+rmSync(process.env.TAVOLO_BUILD_ROOT, { recursive: true, force: true });
 process.exit(failed.length ? 1 : 0);

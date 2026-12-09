@@ -116,14 +116,14 @@ try {
   check('E2: dal capitolo il tasto compila il documento: «Compila lezione.tex»', (await f.innerText('#c-label')) === 'Compila lezione.tex');
   await f.evaluate(() => { const ed = Editor.editor(); ed.setPosition({ lineNumber: 2, column: 1 }); ed.trigger('prova', 'type', { text: 'Qui \\comandosbagliato{} ' }); });
   const shownBefore = await f.evaluate(() => Pdf.shown());
-  const pdfBefore = statSync(path.join(proj, 'lezione.pdf')).mtimeMs;
+  const pdfBefore = readFileSync(path.join(proj, 'lezione.pdf'));
   await f.click('#c-compile');
   check('E2: errore nel file incluso: il pannello dei messaggi si apre da solo', await until(() => f.evaluate(() => !document.getElementById('msgs').hidden && Messages.errors() > 0), 60000));
   const errs = await f.evaluate(() => [...document.querySelectorAll('#m-list .m-it.error')].map(b => [b.querySelector('.m-tx').textContent, b.querySelector('.m-at').textContent]));
   check('E2: l\'errore con il file incluso e la riga giusta', errs.length >= 1 && /Undefined control sequence/.test(errs[0][0]) && errs[0][1] === 'cap/uno.tex:2', errs);
   const mk = await f.evaluate(() => Editor.monaco().editor.getModelMarkers({ owner: 'latex' }).map(m => [m.resource.toString().length > 0, m.severity, m.startLineNumber, Editor.tab('cap/uno.tex').model.uri.toString() === m.resource.toString()]));
   check('E2: il segno nel margine del codice, alla riga dell\'errore', mk.some(m => m[1] === 8 && m[2] === 2 && m[3]), mk);
-  check('E2: dopo l\'errore resta il PDF di prima (a destra e accanto al .tex)', await f.evaluate(o => Pdf.shown() === o && Pdf.pages() === 4, shownBefore) && statSync(path.join(proj, 'lezione.pdf')).mtimeMs === pdfBefore);
+  check('E2: dopo l\'errore resta il PDF di prima (a destra e accanto al .tex)', await f.evaluate(o => Pdf.shown() === o && Pdf.pages() === 4, shownBefore) && readFileSync(path.join(proj, 'lezione.pdf')).equals(pdfBefore));
   check('E2: nella barra di stato l\'errore e dove sta', /^Non compilato: Undefined control sequence\. \(cap\/uno\.tex:2\)$/.test(await f.innerText('#st-msg')), await f.innerText('#st-msg'));
   check('E2: i conteggi nella barra di stato, in rosso', await f.evaluate(() => { const b = document.getElementById('m-count'); return !b.hidden && b.classList.contains('bad') && document.getElementById('m-err').textContent !== '0'; }));
   await f.click('.ti[data-rel="lezione.tex"]');

@@ -69,7 +69,7 @@ const Compile = (() => {
 
   async function done(t, r){
     /* i messaggi: dal log, dal .blg, e quello che dice il guscio */
-    const opt = { root: r.root || '', files: r.files || [] };
+    const opt = { root: r.root || '', files: r.files || [], texDir: r.texRel || '' };
     const items = r.log ? TexLog.parse(r.log, opt) : [];
     if (r.blg && r.bibTool) items.push(...TexLog.parseBlg(r.blg, r.bibTool, { ...opt, texDir: r.texRel || '' }));
     /* l'errore del guscio (motore mancante, tempo scaduto) va per primo; «non riuscita» solo se il log non dice di più */

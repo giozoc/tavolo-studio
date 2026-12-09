@@ -3,10 +3,10 @@
    Come latexmk: si compila, si lancia BibTeX o Biber se il documento ha una bibliografia (decisione 5: si capisce
    dall'.aux e dal .bcf) e si ricompila finché il log chiede «Rerun» o i file di servizio (.aux, .toc, …) cambiano,
    al massimo 4 volte in più. Motore: pdflatex, xelatex o lualatex (decisione 3).
-   Dove: il lavoro sta in <cartella del .tex>/.tavolo/<nome>/documento (folder.buildDir), con le stesse sottocartelle
-   del progetto (\include scrive lì i suoi .aux). Il .tex principale non si copia: si compila «\input{lezione.tex}» con
-   -jobname, e TeX lo trova nella cartella del .tex (TEXINPUTS). Così nel log e nel .synctex i file del progetto hanno
-   il loro percorso vero. Il PDF riuscito si copia accanto al .tex.
+   Dove: nella cartella del .tex (folder.docDir), come LaTeX da solo: i file di servizio (.aux, .log, .toc, .bbl,
+   .synctex.gz…) e il PDF restano lì. Si compila «\input{lezione.tex}» con -jobname; TeX trova i file del progetto nella
+   cartella del .tex (TEXINPUTS), con il loro percorso vero nel log e nel .synctex. Se la compilazione non riesce, il PDF
+   di prima torna com'era. (Con dir diversa dalla cartella del .tex, per le prove, il PDF riuscito si copia accanto al .tex.)
    Sicurezza come nella fase A2: -no-shell-escape, openin_any=p, openout_any=p, limite di tempo su tutti i passaggi.
    Il log: -file-line-error e max_print_line grande, così errori e avvisi hanno file e riga (apps/editortex/js/04-texlog.js). */
 const fs = require('fs');
@@ -21,6 +21,7 @@ const MAX_TIMEOUT = 600000;
 const SERVICE = ['aux', 'toc', 'lof', 'lot', 'out', 'nav', 'snm', 'bcf'];
 const RERUN = /Rerun to get|Please rerun|Rerun LaTeX|may have changed\. Rerun|Please \(re\)run (?:LaTeX|pdfLaTeX)|\(rerunfilecheck\)\s+Rerun|Rerun to get outlines right|Temporary extra page added/;
 
+const BIBKEYS = new Map();   /* cartella|job → {bibtex|biber: impronta} */
 const exeName = n => tex.WIN ? n + '.exe' : n;
 const isFile = f => { try { return fs.statSync(f).isFile(); } catch (e) { return false; } };
 
@@ -105,10 +106,17 @@ async function compileDocument(opt){
   const res = (x) => ({ ok: false, pdf: null, synctex: null, log: '', blg: null, bibTool: null, passes, ms: Date.now() - t0, ...x });
   if (!engine || !engine.path) return res({ error: `${engineName} non trovato`, hint: installHint(engineName === 'pdflatex' ? 'latex' : engineName, engine) });
 
+  /* nella cartella del .tex (il caso dell'EditorTeX) il .tex principale è lì: guai a toccarlo */
+  const here = path.resolve(dir) === path.resolve(texDir);
   await fsp.mkdir(dir, { recursive: true });
-  for (const d of opt.subdirs || []) if (!d.split('/').some(p => !p || p === '..' || p.startsWith('.'))) await fsp.mkdir(path.join(dir, d), { recursive: true }).catch(() => {});
-  /* nella cartella di lavoro non ci dev'essere un file con il nome del principale: TeX prenderebbe quello */
-  await fsp.rm(path.join(dir, main), { force: true }).catch(() => {});
+  if (!here){
+    for (const d of opt.subdirs || []) if (!d.split('/').some(p => !p || p === '..' || p.startsWith('.'))) await fsp.mkdir(path.join(dir, d), { recursive: true }).catch(() => {});
+    /* in una cartella di lavoro a parte non ci dev'essere un file con il nome del principale: TeX prenderebbe quello */
+    await fsp.rm(path.join(dir, main), { force: true }).catch(() => {});
+  }
+  /* il PDF che LaTeX scrive al suo posto: se la compilazione non riesce, torna quello di prima */
+  const outPdf = path.join(dir, job + '.pdf');
+  const prevPdf = await readOr(outPdf);
 
   const D = path.delimiter;
   const paths = '.' + D + texDir + D + (process.env.TEXINPUTS || '');
@@ -120,8 +128,9 @@ async function compileDocument(opt){
   args.push(`\\input{${input}}`);
 
   let left = timeout, r = null, log = '', blg = null, bibTool = null, bibFail = false;
-  const keyFile = path.join(dir, job + '.tavolo-bib');
-  const keys = JSON.parse((await readOr(keyFile, 'utf8')) || '{}');
+  /* l'impronta delle citazioni e dei .bib dell'ultima volta (in memoria: nella cartella non si scrive un file in più) */
+  const keyId = path.resolve(dir) + '|' + job;
+  const keys = BIBKEYS.get(keyId) || {};
   const latex = async () => {
     r = await tex.run(engine.path, args, dir, env, left);
     left -= r.ms; passes.push(engineName);
@@ -148,7 +157,7 @@ async function compileDocument(opt){
         blg = (await readOr(path.join(dir, job + '.blg'), 'utf8')) || b.out || '';
         if (b.killed){ r = b; break; }
         /* BibTeX esce con 1 quando ci sono solo avvisi */
-        if (b.code === 0 || (tool === 'bibtex' && b.code === 1)){ keys[tool] = key; await fsp.writeFile(keyFile, JSON.stringify(keys)).catch(() => {}); }
+        if (b.code === 0 || (tool === 'bibtex' && b.code === 1)){ keys[tool] = key; BIBKEYS.set(keyId, keys); }
         else { bibFail = true; if (!blg.trim()) blg = b.out; }
         ranBib = true;
       }
@@ -172,11 +181,19 @@ async function compileDocument(opt){
       : `Manca un pacchetto (${miss.join(', ')}): con TeX Live o MacTeX trovalo con «tlmgr search --global --file ${miss[0]}» e installalo con «sudo tlmgr install <nome>».`;
     /* un .aux rotto (compilazione interrotta a metà) non deve rovinare la volta dopo */
     await fsp.rm(path.join(dir, job + '.aux'), { force: true }).catch(() => {});
+    /* il PDF di prima torna com'era (LaTeX può averne lasciato uno a metà); senza un PDF di prima, niente PDF */
+    if (prevPdf){ const now = await readOr(outPdf); if (!now || !now.equals(prevPdf)) await fsp.writeFile(outPdf, prevPdf).catch(() => {}); }
+    else await fsp.rm(outPdf, { force: true }).catch(() => {});
   }
   if (bibFail && out.ok && !out.error) out.warning = `${bibTool === 'biber' ? 'Biber' : 'BibTeX'} non è riuscito: la bibliografia può mancare o essere vecchia`;
-  if (out.ok && opt.pdf){
+  if (out.ok && opt.pdf && path.resolve(opt.pdf) === path.resolve(outPdf)) out.saved = path.basename(opt.pdf);   /* già al suo posto */
+  else if (out.ok && opt.pdf){
     const t = opt.pdf + '.tavolo-' + process.pid;
-    try { await fsp.writeFile(t, pdf); await fsp.rename(t, opt.pdf); out.saved = path.basename(opt.pdf); }
+    try {
+      await fsp.writeFile(t, pdf); await fsp.rename(t, opt.pdf); out.saved = path.basename(opt.pdf);
+      /* il PDF sta accanto al .tex: non ne resta una seconda copia (documento.pdf, per un .tex dal nome con spazi) */
+      await fsp.rm(outPdf, { force: true }).catch(() => {});
+    }
     catch (e) { await fsp.rm(t, { force: true }).catch(() => {}); out.saveError = 'Il PDF non si salva accanto al .tex: ' + e.message; }
   }
   out.ms = Date.now() - t0;

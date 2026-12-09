@@ -210,14 +210,16 @@ function buildDocument(wc, rel){
     const p = prefs();
     const eng = await engineFor(p.engine);
     let b;
-    try { b = folder.buildDir(ws.dir, rel, 'documento'); } catch (e) { return { ok: false, error: String(e.message) }; }
+    /* nella cartella del .tex, come LaTeX da solo: lì restano i file di servizio e il PDF */
+    try { b = folder.docDir(ws.dir, rel); } catch (e) { return { ok: false, error: String(e.message) }; }
     const texRel = path.posix.dirname(rel) === '.' ? '' : path.posix.dirname(rel);
-    const subdirs = (ws.dirs || []).map(d => texRel ? (d.startsWith(texRel + '/') ? d.slice(texRel.length + 1) : null) : d).filter(Boolean);
     const timeout = +process.env.TAVOLO_BUILD_TIMEOUT || 180000;
     const r = await build.compileDocument({ dir: b.dir, texDir: b.texDir, main: path.posix.basename(rel), job: folder.jobName(rel), pdf: b.pdf,
-      subdirs, engine: eng, engineName: p.engine, timeout });
+      engine: eng, engineName: p.engine, timeout });
     /* nel log i percorsi sono quelli veri (su macOS /private/var/… per /var/…): così diventano relativi alla cartella */
     let root = ws.dir; try { root = fs.realpathSync(ws.dir); } catch (e) {}
+    /* la vecchia .tavolo accanto al .tex (con la copia delle sottocartelle e del PDF) non serve più */
+    if (r.ok) try { folder.removeLegacy(ws.dir, rel); } catch (e) {}
     return { ...r, rel, engineName: p.engine, engine: eng ? eng.version : null, root, texRel,
       pdfRel: (texRel ? texRel + '/' : '') + path.basename(b.pdf), files: ws.files.map(f => f.rel) };
   };

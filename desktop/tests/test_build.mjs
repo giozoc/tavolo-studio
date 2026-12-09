@@ -3,7 +3,7 @@
    pdflatex, compilazioni vere: indice, riferimenti, bibliografia con BibTeX e un file incluso; un errore nel file
    incluso con la riga giusta; il limite di tempo; il motore che manca. cd desktop && node tests/test_build.mjs */
 import { createRequire } from 'node:module';
-import { mkdtempSync, rmSync, writeFileSync, mkdirSync, existsSync, readFileSync, statSync, realpathSync } from 'node:fs';
+import { mkdtempSync, rmSync, writeFileSync, mkdirSync, existsSync, readFileSync, statSync, realpathSync, readdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 
@@ -13,6 +13,8 @@ const tex = require('../compile.js');
 const folder = require('../folder.js');
 const TexLog = require('../../apps/editortex/js/04-texlog.js');
 
+/* le cartelle di lavoro di LaTeX in una cartella delle prove, non in quella temporanea vera */
+process.env.TAVOLO_BUILD_ROOT = mkdtempSync(path.join(tmpdir(), 'tavolo-prove-build-'));
 const results = [];
 function check(name, ok, detail = ''){
   results.push([name, !!ok]);
@@ -74,6 +76,15 @@ const it2 = TexLog.parse(LOG2, { root: R, files: FILES });
 check('log: errore «!» senza file e riga del comando, e niente «Emergency stop»', it2.length === 1 && it2[0].kind === 'error' && it2[0].line === 3 && /pacchettoinesistente\.sty/.test(it2[0].msg), it2);
 check('log: il pacchetto che manca', JSON.stringify(TexLog.missing(LOG2)) === '["pacchettoinesistente.sty"]');
 check('log: un percorso relativo a un file del progetto', TexLog.relOf(`${R}/cap/uno.tex`, R) === 'cap/uno.tex' && TexLog.relOf(`${R}/.tavolo/lezione/documento/lezione.aux`, R) === null && TexLog.relOf('/altrove/x.tex', R) === null);
+{
+  /* si compila nella cartella del .tex: i percorsi possono essere relativi a lei, anche con il .tex in una sottocartella */
+  const LOGR = ['(main.tex (./uno.tex', 'LaTeX Warning: Reference `x\' on page 1 undefined on input line 5.', ')', './uno.tex:7: Undefined control sequence.', 'l.7 \\foo', ')'].join('\n');
+  const m = TexLog.parse(LOGR, { root: R, files: ['cap/main.tex', 'cap/uno.tex', 'altro.tex'], texDir: 'cap' });
+  const wr = m.find(y => y.kind === 'warning'), er = m.find(y => y.kind === 'error');
+  check('log: percorsi relativi alla cartella del .tex (anche in una sottocartella) → file del progetto', wr && wr.file === 'cap/uno.tex' && wr.line === 5 && er && er.file === 'cap/uno.tex' && er.line === 7, m);
+  const m2 = TexLog.parse('(lezione.tex\nlezione.tex:3: Undefined control sequence.\n)', { root: R, files: ['lezione.tex'] });
+  check('log: anche senza «./» davanti, se è un file del progetto', m2.some(y => y.kind === 'error' && y.file === 'lezione.tex' && y.line === 3), m2);
+}
 check('log: percorsi di Windows (barre rovesciate, maiuscole)', TexLog.relOf('C:\\Users\\Prova\\Corso\\cap\\uno.tex', 'c:/users/prova/corso') === 'cap/uno.tex');
 check('log: solo il riassunto quando manca l\'avviso preciso', TexLog.parse('LaTeX Warning: There were undefined citations.\n', {}).some(y => y.msg === 'Ci sono citazioni indefinite'));
 
@@ -118,7 +129,7 @@ Vedi la sezione~\ref{s:due} e il libro~\cite{knuth}.
     writeFileSync(path.join(P, 'cap', 'uno.tex'), UNO);
     writeFileSync(path.join(P, 'refs.bib'), '@book{knuth, author={Donald Knuth}, title={The {\\TeX}book}, year={1984}, publisher={Addison-Wesley}}\n');
     const files = ['lezione.tex', 'cap/uno.tex', 'refs.bib'];
-    const opt = () => { const b = folder.buildDir(P, 'lezione.tex', 'documento'); return { ...b, main: 'lezione.tex', job: 'lezione', engine: eng, engineName: 'pdflatex', subdirs: ['cap'], timeout: 120000 }; };
+    const opt = () => { const b = folder.docDir(P, 'lezione.tex'); return { ...b, main: 'lezione.tex', job: 'lezione', engine: eng, engineName: 'pdflatex', timeout: 120000 }; };
     const o = opt();
     r = await build.compileDocument(o);
     check('vera: il documento con indice, riferimenti, bibliografia e un file incluso si compila', r.ok && r.pdf && r.pdf.length > 1000, { error: r.error, log: r.log.slice(-800) });
@@ -129,8 +140,9 @@ Vedi la sezione~\ref{s:due} e il libro~\cite{knuth}.
     const msgs = TexLog.parse(r.log, { root: P, files });
     check('vera: nessun avviso di riferimenti o citazioni alla fine', !msgs.some(y => /undefined|indefinit/.test(y.msg)), msgs);
     check('vera: il PDF accanto al .tex', r.saved === 'lezione.pdf' && existsSync(path.join(P, 'lezione.pdf')) && statSync(path.join(P, 'lezione.pdf')).size === r.pdf.length);
-    check('vera: c\'è il .synctex per la fase E3, e i file di lavoro stanno in .tavolo', !!r.synctex && o.dir.startsWith(path.join(P, '.tavolo')) && !existsSync(path.join(P, 'lezione.aux')));
-    check('vera: nel log i file del progetto hanno il loro percorso vero (il .tex non si copia)', r.log.includes(path.join(P, 'cap', 'uno.tex')) && !existsSync(path.join(o.dir, 'lezione.tex')), r.log.slice(0, 600));
+    check('vera: c\'è il .synctex per la fase E3, e i file di servizio stanno accanto al .tex (niente .tavolo)', !!r.synctex && o.dir === P && ['lezione.aux', 'lezione.log', 'lezione.toc', 'lezione.bbl', 'lezione.synctex.gz'].every(n => existsSync(path.join(P, n))) && existsSync(path.join(P, 'cap', 'uno.aux')) && !existsSync(path.join(P, '.tavolo')), readdirSync(P));
+    check('vera: il .tex principale resta com\'era, e nessun file in più di Tavolo nella cartella', readFileSync(path.join(P, 'lezione.tex'), 'utf8') === LEZ && !readdirSync(P).some(n => /tavolo/i.test(n)), readdirSync(P));
+    check('vera: nel log i file del progetto, relativi alla cartella del .tex', /\(lezione\.tex/.test(r.log) && /cap\/uno\.tex/.test(r.log), r.log.slice(0, 600));
 
     r = await build.compileDocument(opt());
     check('vera: senza cambiamenti basta un passaggio (BibTeX non si rilancia)', r.ok && JSON.stringify(r.passes) === '["pdflatex"]', r.passes);
@@ -146,12 +158,12 @@ Vedi la sezione~\ref{s:due} e il libro~\cite{knuth}.
     check('vera: al massimo 4 passaggi in più di LaTeX', r.passes.filter(p => p === 'pdflatex').length <= 5, r.passes);
 
     /* un errore nel file incluso */
-    const before = statSync(path.join(P, 'lezione.pdf')).mtimeMs;
+    const before = readFileSync(path.join(P, 'lezione.pdf'));
     writeFileSync(path.join(P, 'cap', 'uno.tex'), '\\section{Due}\\label{s:due}\nUna riga giusta.\nQui \\comandochenonce{} sbaglia.\n');
     r = await build.compileDocument(opt());
     const e = TexLog.parse(r.log, { root: P, files }).filter(y => y.kind === 'error');
     check('vera: errore nel file incluso → non riuscita, con il file e la riga giusti', !r.ok && e.length >= 1 && e[0].file === 'cap/uno.tex' && e[0].line === 3 && /Undefined control sequence/.test(e[0].msg), { e, err: r.error });
-    check('vera: dopo l\'errore il PDF accanto al .tex resta quello di prima', statSync(path.join(P, 'lezione.pdf')).mtimeMs === before && !r.pdf);
+    check('vera: dopo l\'errore il PDF accanto al .tex resta quello di prima', readFileSync(path.join(P, 'lezione.pdf')).equals(before) && !r.pdf);
     check('vera: un .aux rotto non resta per la volta dopo', !existsSync(path.join(o.dir, 'lezione.aux')));
     writeFileSync(path.join(P, 'cap', 'uno.tex'), UNO);
     r = await build.compileDocument(opt());
@@ -161,20 +173,21 @@ Vedi la sezione~\ref{s:due} e il libro~\cite{knuth}.
     const L = path.join(tmp, 'lungo'); mkdirSync(L);
     writeFileSync(path.join(L, 'infinito.tex'), '\\documentclass{article}\\begin{document}\\def\\x{\\x}\\x\\end{document}\n');
     const t0 = Date.now();
-    r = await build.compileDocument({ ...folder.buildDir(L, 'infinito.tex', 'documento'), main: 'infinito.tex', job: 'infinito', engine: eng, engineName: 'pdflatex', timeout: 2500 });
+    r = await build.compileDocument({ ...folder.docDir(L, 'infinito.tex'), main: 'infinito.tex', job: 'infinito', engine: eng, engineName: 'pdflatex', timeout: 2500 });
     check('vera: limite di tempo — si ferma e lo dice', !r.ok && /interrotta dopo 3 s|interrotta dopo 2 s/.test(r.error) && Date.now() - t0 < 8000, { error: r.error, ms: Date.now() - t0 });
 
     /* un pacchetto che non c'è: il consiglio */
     writeFileSync(path.join(L, 'manca.tex'), '\\documentclass{article}\\usepackage{pacchettochenonesiste}\\begin{document}x\\end{document}\n');
-    r = await build.compileDocument({ ...folder.buildDir(L, 'manca.tex', 'documento'), main: 'manca.tex', job: 'manca', engine: eng, engineName: 'pdflatex', timeout: 60000 });
+    r = await build.compileDocument({ ...folder.docDir(L, 'manca.tex'), main: 'manca.tex', job: 'manca', engine: eng, engineName: 'pdflatex', timeout: 60000 });
     check('vera: pacchetto che manca → il consiglio (MiKTeX Console o tlmgr)', !r.ok && /pacchettochenonesiste\.sty/.test(r.hint || '') && /MiKTeX|tlmgr/.test(r.hint), { hint: r.hint, error: r.error });
+    check('vera: senza un PDF di prima, una compilazione non riuscita non lascia un PDF a metà', !existsSync(path.join(L, 'manca.pdf')) && !existsSync(path.join(L, 'infinito.pdf')));
 
     /* XeLaTeX, se c'è accanto a pdflatex */
     const xe = build.findTool('xelatex', eng);
     if (xe){
       const xv = await tex.version(xe);
       writeFileSync(path.join(L, 'xe.tex'), '\\documentclass{article}\\begin{document}Perché è così: àèìòù.\\end{document}\n');
-      r = await build.compileDocument({ ...folder.buildDir(L, 'xe.tex', 'documento'), main: 'xe.tex', job: 'xe', engine: xv, engineName: 'xelatex', timeout: 120000 });
+      r = await build.compileDocument({ ...folder.docDir(L, 'xe.tex'), main: 'xe.tex', job: 'xe', engine: xv, engineName: 'xelatex', timeout: 120000 });
       check('vera: XeLaTeX scelto nelle Impostazioni', r.ok && JSON.stringify(r.passes) === '["xelatex"]' && /XeTeX/.test(r.log.split('\n')[0]), { error: r.error, log: r.log.slice(0, 300) });
     } else console.log('(xelatex non trovato: prova saltata)');
   }
@@ -184,4 +197,5 @@ Vedi la sezione~\ref{s:due} e il libro~\cite{knuth}.
 
 const bad = results.filter(r => !r[1]);
 console.log(`\n${results.length - bad.length}/${results.length} OK`);
+rmSync(process.env.TAVOLO_BUILD_ROOT, { recursive: true, force: true });
 process.exit(bad.length ? 1 : 0);

@@ -4,7 +4,9 @@
    («LaTeX Warning: Reference `x' on page 1 undefined on input line 12.», «Overfull \hbox … at lines 10--12») il
    file è quello aperto in quel punto del log: si segue la pila delle parentesi, «(/percorso/file.tex» apre un file e
    «)» lo chiude, come fanno latexmk e gli altri editor. I percorsi diventano relativi alla cartella del progetto.
-   TexLog.parse(log, {root, files}) → [{kind:'error'|'warning'|'box', file, line, msg, detail?}]
+   Si compila nella cartella del .tex: i file del progetto possono arrivare anche relativi a lei («lezione.tex»,
+   «./cap/uno.tex»); texDir è quella cartella, relativa al progetto ('' se il .tex sta in cima).
+   TexLog.parse(log, {root, files, texDir}) → [{kind:'error'|'warning'|'box', file, line, msg, detail?}]
    TexLog.parseBlg(blg, 'bibtex'|'biber', {root, texDir, files}) → gli stessi, dal .blg della bibliografia.
    Gira nell'EditorTeX e in Node (desktop/tests), senza dipendenze. */
 const TexLog = (() => {
@@ -12,7 +14,7 @@ const TexLog = (() => {
   const WIN = /^[A-Za-z]:\//;
   const isAbs = p => p.startsWith('/') || WIN.test(p);
 
-  /* un percorso del log → relativo alla cartella del progetto, o null (file di TeX, file generati in .tavolo) */
+  /* un percorso del log → relativo alla cartella del progetto, o null (i file di TeX e quelli nascosti) */
   function relOf(p, root){
     p = norm(p).trim();
     const r = norm(root).replace(/\/$/, '');
@@ -45,9 +47,29 @@ const TexLog = (() => {
     return null;
   }
 
-  function parse(log, { root = '', files = [] } = {}){
+  function parse(log, { root = '', files = [], texDir = '' } = {}){
     const r = norm(root).replace(/\/$/, '');
-    const absFiles = files.map(f => r + '/' + norm(f)).sort((a, b) => b.length - a.length);
+    const t = norm(texDir).replace(/^\/|\/$/g, '');
+    const base = t ? r + '/' + t : r;
+    /* un percorso relativo alla cartella del .tex → assoluto (senza «.» e «..») */
+    const absOf = p => {
+      p = norm(p).trim();
+      if (!p || !r || isAbs(p)) return p;
+      const parts = [];
+      for (const x of (base + '/' + p).split('/')){ if (x === '.') continue; if (x === '..') parts.pop(); else parts.push(x); }
+      return parts.join('/');
+    };
+    const rel = p => relOf(absOf(p), r);
+    const proj = new Set(files.map(norm));
+    const known = p => { const a = rel(p); return !!a && proj.has(a); };
+    /* i file del progetto come possono comparire nel log: assoluti, o relativi alla cartella del .tex */
+    const forms = [];
+    for (const f0 of files){
+      const f = norm(f0);
+      forms.push(r + '/' + f);
+      if (!t || f.startsWith(t + '/')){ const x = t ? f.slice(t.length + 1) : f; forms.push(x, './' + x); }
+    }
+    const absFiles = forms.sort((a, b) => b.length - a.length);
     const L = String(log || '').split(/\r?\n/);
     const out = [];
     const stack = [];   /* i file aperti (null per le parentesi che non aprono un file) */
@@ -60,9 +82,9 @@ const TexLog = (() => {
 
       /* errore con file e riga (-file-line-error) */
       const fe = /^(.+?\.[A-Za-z0-9]+):(\d+): (.*)$/.exec(s);
-      if (fe && (isAbs(norm(fe[1])) || fe[1].startsWith('./') || fe[1].startsWith('../')) && !/^==>/.test(fe[3].trim())){
+      if (fe && (isAbs(norm(fe[1])) || fe[1].startsWith('./') || fe[1].startsWith('../') || known(fe[1])) && !/^==>/.test(fe[3].trim())){
         const det = context(L, i);
-        add({ kind: 'error', file: relOf(fe[1], r), line: +fe[2], msg: fe[3].trim(), ...(det ? { detail: det } : {}) });
+        add({ kind: 'error', file: rel(fe[1]), line: +fe[2], msg: fe[3].trim(), ...(det ? { detail: det } : {}) });
         skip = Math.max(skip, contextLen(L, i));
         continue;
       }
@@ -72,7 +94,7 @@ const TexLog = (() => {
         if (!/^Emergency stop|^==> Fatal error/.test(msg)){
           let line = null, det = '';
           for (let j = i + 1; j < Math.min(L.length, i + 16); j++){ const m = /^l\.(\d+) ?(.*)$/.exec(L[j]); if (m){ line = +m[1]; det = m[2]; break; } }
-          add({ kind: 'error', file: relOf(cur(), r), line, msg, ...(det ? { detail: det } : {}) });
+          add({ kind: 'error', file: rel(cur()), line, msg, ...(det ? { detail: det } : {}) });
         }
         skip = Math.max(skip, contextLen(L, i));
         continue;
@@ -90,14 +112,14 @@ const TexLog = (() => {
         if (/^Label\(s\) may have changed|Rerun to get|^There were undefined (references|citations)|^There were multiply-defined labels|^Please \(re\)run|^Please rerun|^Unused global option|^Writing or overwriting file|^File `[^']+' already exists on the system/.test(msg) && !/on input line/.test(msg)) continue;
         const ln = /on input line (\d+)\.?/.exec(msg);
         msg = msg.replace(/\s*on input line \d+\.?$/, '').replace(/\s+/g, ' ').trim();
-        add({ kind: 'warning', file: relOf(cur(), r), line: ln ? +ln[1] : null, msg: (name ? name + ': ' : '') + msg });
+        add({ kind: 'warning', file: rel(cur()), line: ln ? +ln[1] : null, msg: (name ? name + ': ' : '') + msg });
         continue;
       }
       /* scatole troppo piene o troppo vuote */
       const b = /^(Overfull|Underfull) \\([hv])box \(([^)]*)\) (?:in paragraph at lines (\d+)--(\d+)|in alignment at lines (\d+)--(\d+)|detected at line (\d+)|has occurred while \\output is active)/.exec(s);
       if (b){
         const line = +(b[4] || b[6] || b[8]) || null;
-        add({ kind: 'box', file: relOf(cur(), r), line, msg: `${b[1] === 'Overfull' ? 'Scatola troppo piena' : 'Scatola troppo vuota'} (\\${b[2]}box, ${b[3]})` });
+        add({ kind: 'box', file: rel(cur()), line, msg: `${b[1] === 'Overfull' ? 'Scatola troppo piena' : 'Scatola troppo vuota'} (\\${b[2]}box, ${b[3]})` });
         /* le righe dopo sono il contenuto della scatola, fino alla riga vuota: le parentesi lì sono del testo */
         let j = i + 1; while (j < L.length && L[j].trim() !== '') j++;
         skip = Math.max(skip, j - i);

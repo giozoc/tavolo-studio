@@ -107,8 +107,8 @@ function run(exe, args, cwd, env, timeout){
 
 /* req: {tex, files:[{name, data}], synctex, passes, timeout}; engine: il risultato di find()
    → {ok, pdf (Uint8Array|null), synctex (Uint8Array gzip | testo | null), log, ms, error?, hint?, saved?}
-   folder (fase A2+, la cartella di lavoro): {dir, texDir, job, pdf} da folder.buildDir. Allora si lavora in dir (dentro
-   .tavolo, accanto al .tex) invece che in una cartella temporanea, e niente si cancella: lì restano i file di servizio.
+   folder (fase A2+, la cartella di lavoro): {dir, texDir, job, pdf} da folder.buildDir. Allora si lavora in dir (la
+   cartella di lavoro di quel .tex, fuori dal progetto) invece che in una cartella usa e getta: lì restano i file di servizio.
    Immagini, CSV e \input si cercano nella cartella del .tex (TEXINPUTS; prima della cartella di lavoro, che ha solo i
    file incorporati in Tavolo). Il frame: prima si tolgono i file del frame precedente (un .aux rotto non deve
    restare). Il documento: il PDF si copia accanto al .tex (pdf), l'.aux resta per la volta dopo (se non è rotto). */
