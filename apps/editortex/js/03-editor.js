@@ -48,6 +48,9 @@ const Editor = (() => {
       quickSuggestions: { other: true, comments: false, strings: false }, wordBasedSuggestions: 'off', suggestOnTriggerCharacters: true,
       suggest: { showWords: false, snippetsPreventQuickSuggestions: false }, tabCompletion: 'off',
       folding: true, showFoldingControls: 'mouseover',
+      /* niente scorrimento fisso: le righe di \section e \begin che restano in cima mentre si scorre si sovrapponevano
+         al testo (lo sfondo del codice è il vetro, trasparente) */
+      stickyScroll: { enabled: false },
       /* il menu del tasto destro è quello del sistema (sotto, con Ctx di 01-core.js), non quello disegnato da Monaco */
       contextmenu: false,
       fixedOverflowWidgets: true, overflowWidgetsDomNode: over,

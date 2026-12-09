@@ -1,5 +1,6 @@
 /* Prove della ricerca di Tavolo EditorTeX (Cmd/Ctrl+F): con il mouse fermo su un pulsante, il suggerimento non deve
-   coprire i pulsanti né prendere i clic (la X chiude, le frecce vanno avanti e indietro).
+   coprire i pulsanti né prendere i clic (la X chiude, le frecce vanno avanti e indietro). E scorrendo il codice nessuna
+   riga resta fissa in cima sopra il testo.
    cd desktop && node tests/test_editortex_cerca.mjs */
 import { _electron as electron } from 'playwright';
 import { mkdtempSync, rmSync, writeFileSync, realpathSync } from 'node:fs';
@@ -16,7 +17,8 @@ function check(name, ok, detail = ''){
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const until = async (fn, ms = 8000) => { for (let t = 0; t < ms; t += 100){ try { if (await fn()) return true; } catch (e) {} await sleep(100); } return false; };
 
-const DOC = Array.from({ length: 60 }, (_, i) => `riga ${i} testo`).join('\n');
+/* le righe dentro un ambiente lungo: scorrendo, la riga del \begin non deve restare in cima sopra il testo */
+const DOC = '\\section{Prova}\n\\begin{itemize}\n' + Array.from({ length: 60 }, (_, i) => `riga ${i} testo`).join('\n') + '\n\\end{itemize}\n';
 const data = mkdtempSync(path.join(tmpdir(), 'tavolo-prove-cerca-'));
 const proj = realpathSync(mkdtempSync(path.join(tmpdir(), 'tavolo-progetto-cerca-')));
 writeFileSync(path.join(proj, 'doc.tex'), DOC);
@@ -61,6 +63,12 @@ try {
   check('cerca: con il mouse fermo sulla X, sotto il mouse c\'è ancora la X', await under('.find-widget .codicon-widget-close'));
   await win.mouse.down(); await win.mouse.up();
   check('cerca: la X col mouse chiude la ricerca', await until(async () => !(await visible()), 2000));
+  /* scorrimento: niente righe fisse in cima (lo scorrimento fisso di Monaco) sopra il testo */
+  await f.hover('#ed');
+  for (let i = 0; i < 6; i++){ await win.mouse.wheel(0, 300); await sleep(200); }
+  await sleep(1000);
+  const sc = await f.evaluate(() => ({ top: Editor.editor().getVisibleRanges()[0].startLineNumber, sticky: [...document.querySelectorAll('#ed .sticky-widget')].map(s => s.innerText.trim()).filter(Boolean) }));
+  check('scorrimento: dentro un ambiente lungo nessuna riga resta fissa in cima sopra il testo', sc.top > 5 && sc.sticky.length === 0, sc);
   check('nessun errore nella pagina', errors.length === 0, errors);
   await app.close();
 } catch (e) {
