@@ -212,5 +212,7 @@ dialog .acts{display:flex;justify-content:flex-end;margin-top:18px}
 
 #toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%) translateY(20px);opacity:0;pointer-events:none;padding:7px 16px;border-radius:999px;background:var(--ink);color:var(--bg);font-size:13px;transition:opacity .2s,transform .2s;max-width:80vw;text-align:center;z-index:60}
 #toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+/* i suggerimenti che Monaco disegna per i pulsanti (ricerca): al loro posto quelli del sistema (03-editor.js, nativeTips) */
+#ed .context-view:has(.workbench-hover-container){display:none!important}
 /* il contenitore dei suggerimenti di Monaco, fuori dal pannello di vetro (03-editor.js) */
 #ed-over{position:absolute;top:0;left:0;width:0;height:0;z-index:50}

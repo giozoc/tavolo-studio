@@ -66,6 +66,7 @@ const Editor = (() => {
     });
     Bus.on('theme', d => monaco.editor.setTheme(d ? 'tavolo-scuro' : 'tavolo-chiaro'));
     ed.onContextMenu(e => contextMenu(e));
+    nativeTips($('ed'));
     /* completamento, piegatura, definizioni (fase E5) si registrano qui */
     Bus.emit('monaco', monaco, ed);
     addEventListener('beforeunload', () => { for (const t of tabs) if (t.dirty) flush(t); });
@@ -73,6 +74,22 @@ const Editor = (() => {
     addEventListener('blur', () => flushAll());
     document.addEventListener('visibilitychange', () => { if (document.hidden) flushAll(); });
     return ed;
+  }
+
+  /* ---------- i suggerimenti dei pulsanti della ricerca (Cmd/Ctrl+F) ----------
+     Monaco li disegna sopra il pulsante; la barra di ricerca sta sul bordo alto del codice e lì Monaco li rimette giù,
+     sopra la X e le frecce: coprivano i pulsanti e prendevano i clic. Si nascondono (style.css) e al loro posto c'è il
+     suggerimento del sistema (title), che non copre niente. */
+  function nativeTips(root){
+    const put = () => {
+      for (const b of root.querySelectorAll('.find-widget [aria-label]')){
+        const t = b.getAttribute('aria-label');
+        if (b.matches('input, textarea')) continue;
+        if (!t) b.removeAttribute('title'); else if (b.title !== t) b.title = t;
+      }
+    };
+    new MutationObserver(put).observe(root, { childList: true, subtree: true, attributes: true, attributeFilter: ['aria-label'] });
+    put();
   }
 
   /* ---------- il menu del tasto destro nel codice (come in Visual Studio Code) ----------
