@@ -113,6 +113,11 @@ const Editor = (() => {
     Ctx.show(ev.posx, ev.posy, [
       ...(tex ? [{ label: 'Vai alla definizione', key: 'F12', enabled: !!def, run: () => Nav.definition() }] : []),
       ...(obj ? [{ label: `Apri ${OBJ[obj.kind]} in Tavolo ${APP[obj.app]}`, key: 'CmdOrCtrl+E', run: () => EditorTeX.command('object') }] : []),
+      /* un oggetto nuovo al cursore, nel suo editor: entra nel codice alla prima modifica (08-ponte.js) */
+      ...(tex && typeof Ponte !== 'undefined' ? ['-',
+        { label: 'Nuova formula qui', run: () => Ponte.openNew('mathtex') },
+        { label: 'Nuova tabella qui', run: () => Ponte.openNew('tabletex') },
+        { label: 'Nuova figura TikZ qui', run: () => Ponte.openNew('tikz') }, '-'] : []),
       { label: 'Cambia tutte le occorrenze', key: 'CmdOrCtrl+F2', run: run('editor.action.changeAll') },
       '-',
       { label: 'Taglia', key: 'CmdOrCtrl+X', role: 'cut', enabled: has, run: run('editor.action.clipboardCutAction') },

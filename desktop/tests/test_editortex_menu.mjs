@@ -55,7 +55,18 @@ try {
   check('menu: sulla formula c\'è «Apri la formula in Tavolo MathTeX»', m.includes('Apri la formula in Tavolo MathTeX'), m);
   check('menu: il cursore va dove si è cliccato', await f.evaluate(() => Editor.editor().getPosition().lineNumber === 3 || Editor.editor().getSelection().endLineNumber > 3));
   check('menu: la voce scelta si esegue (Seleziona tutto)', await f.evaluate(() => { const s = Editor.editor().getSelection(); return s.startLineNumber === 1 && s.endLineNumber >= 4; }));
+  check('menu: nei .tex le voci per un oggetto nuovo al cursore', ['Nuova formula qui', 'Nuova tabella qui', 'Nuova figura TikZ qui'].every(x => m.includes(x)), m);
   check('menu: niente menu disegnato da Monaco né dalla pagina', await f.evaluate(() => !document.querySelector('.context-view .monaco-menu') && $('ctx').hidden));
+
+  /* «Nuova formula qui»: si apre MathTeX, con il ponte per una formula nuova */
+  await app.evaluate((x, l) => { process.env.TAVOLO_MENU_PICK = l; }, 'Nuova formula qui');
+  await f.evaluate(() => { const ed = Editor.editor(); ed.focus(); ed.setPosition({ lineNumber: 4, column: 1 }); });
+  const p4 = await f.evaluate(() => { const ed = Editor.editor(), r = $('ed').getBoundingClientRect(), d = ed.getDomNode().getBoundingClientRect(), p = ed.getScrolledVisiblePosition({ lineNumber: 4, column: 1 }); return { x: d.left - r.left + p.left + 4, y: d.top - r.top + p.top + p.height / 2 }; });
+  await f.click('#ed', { button: 'right', position: p4 });
+  const bar = async () => win.evaluate(() => { const w = TavoloStudio.frames.mathtex && TavoloStudio.frames.mathtex.contentWindow; return w && w.__ponte ? w.document.getElementById('ponte').innerText : null; });
+  check('menu: «Nuova formula qui» apre Tavolo MathTeX per una formula nuova', await until(async () => /Nuova formula per doc\.tex/.test((await bar()) || '') && (await win.getAttribute('.tab[data-app="mathtex"]', 'aria-selected')) === 'true', 15000), await bar());
+  await win.evaluate(() => TavoloStudio.show('editortex'));
+  await app.evaluate((x, l) => { process.env.TAVOLO_MENU_PICK = l; }, 'Seleziona tutto');
 
   await f.click('.ti[data-rel="doc.tex"]', { button: 'right' });
   await sleep(300);

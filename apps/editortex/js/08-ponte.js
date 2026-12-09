@@ -3,7 +3,7 @@
    si accende l'icona dell'editor giusto (∿ TikZ, Σ MathTeX, ▦ TableTeX; con una formula dentro una tabella se ne
    accendono due), con il pallino giallo. Solo un'icona accesa si può cliccare, e apre quell'oggetto; senza un oggetto
    del suo tipo sotto il cursore l'icona è spenta (gli editor da soli si aprono dalla barra in alto dello Studio).
-   openNew (un oggetto nuovo che entra al cursore alla prima modifica) resta per chi lo chiama. Cmd/Ctrl+E apre
+   Un oggetto nuovo (openNew: entra al cursore alla prima modifica) si crea dal menu del tasto destro del codice. Cmd/Ctrl+E apre
    l'oggetto più interno sotto il cursore. La scorciatoia la tiene
    questa pagina, non il menu dell'app: in TableTeX Cmd/Ctrl+E serve per la formula della cella.
    Ponte: il protocollo dei ponti della famiglia Tavolo, con il nome #editortex=:
