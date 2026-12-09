@@ -148,7 +148,9 @@ try {
     const fb = folder.buildDir(dir, 'lezione.tex', 'frame');
     const r = await tex.compile({ tex: LEZ, synctex: true, timeout: 120000 }, en, { folder: { dir: fb.dir, texDir: fb.texDir, job: 'main', pdf: null } });
     check('A2+: il frame si compila nella cartella, ignorando main.tex e main.aux di un altro editor', r.ok && /beamer\.cls/.test(r.log) && !/rottissimo/.test(r.log) && Buffer.from(r.pdf.slice(0, 5)).toString() === '%PDF-', [r.error, r.log.slice(-400)]);
-    check('A2+: l\'immagine e il capitolo si prendono dalla cartella del .tex', /img\/logo\.png/.test(r.log) && /cap[\\/]uno\.tex/.test(r.log), r.log.slice(-600));
+    /* nel log del frame le righe vanno a capo a 79 caratteri (anche dentro un percorso lungo) e su Windows le barre sono «\» */
+    const flat = r.log.replace(/\r?\n/g, '');
+    check('A2+: l\'immagine e il capitolo si prendono dalla cartella del .tex', /img[\\/]logo\.png/.test(flat) && /cap[\\/]uno\.tex/.test(flat), r.log.slice(-600));
     const inBuild = readdirSync(fb.dir);
     check('A2+: i file di servizio restano nella cartella di lavoro (aux, log, synctex, vrb…)', ['main.aux', 'main.log', 'main.synctex.gz', 'main.vrb', 'main.pdf'].every(n => inBuild.includes(n)), inBuild);
     const after = tree(dir).filter(x => !x.startsWith('.tavolo/'));

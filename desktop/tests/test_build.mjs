@@ -97,6 +97,19 @@ check('blg: BibTeX, errore di sintassi nel .bib con la riga', b1.some(y => y.kin
 const b2 = TexLog.parseBlg('[0] Config.pm:308> INFO - This is Biber 2.20\n[120] Biber.pm:4419> WARN - I didn\'t find a database entry for \'x\' (section 0)\n[130] Utils.pm:410> ERROR - BibTeX subsystem: /tmp/biber_tmp/main.bib_123.utf8, line 7, syntax error: found "}", expected ","\n', 'biber', { root: R, files: FILES });
 check('blg: Biber, avviso ed errore con file e riga', b2.length === 2 && b2[0].kind === 'warning' && b2[1].kind === 'error' && b2[1].file === 'main.bib' && b2[1].line === 7, b2);
 
+// ---------- pdf.js: i byte di vendor/ sono quelli della SRI di 06-pdf.js ----------
+{
+  const { createHash } = await import('node:crypto');
+  const ETX = path.resolve(path.dirname(new URL(import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1')), '../../apps/editortex');
+  const src = readFileSync(path.join(ETX, 'js', '06-pdf.js'), 'utf8');
+  const V = /const V = '([^']+)'/.exec(src)[1];
+  const want = { 'pdf.min.mjs': /lib: '([^']+)'/.exec(src)[1], 'pdf.worker.min.mjs': /worker: '([^']+)'/.exec(src)[1] };
+  const got = {};
+  for (const n of Object.keys(want)) got[n] = 'sha384-' + createHash('sha384').update(readFileSync(path.join(ETX, 'vendor', `pdfjs-dist-${V}`, n))).digest('base64');
+  const crlf = Object.keys(want).some(n => readFileSync(path.join(ETX, 'vendor', `pdfjs-dist-${V}`, n)).includes('\r\n'));
+  check('pdf.js: i file di vendor/ hanno i byte attesi (SRI)' + (crlf ? ' — hanno gli «a capo» CRLF: Git li ha convertiti, vedi .gitattributes' : ''), Object.keys(want).every(n => got[n] === want[n]), { want, got });
+}
+
 // ---------- il motore che manca ----------
 /* il percorso vero (su macOS /var è /private/var): è quello che TeX scrive nel log, come nell'app (desktop/main.js) */
 const tmp = realpathSync(mkdtempSync(path.join(tmpdir(), 'tavolo-build-')));

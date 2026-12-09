@@ -1,0 +1,4 @@
+# Le librerie esterne (pdf.js, Monaco) restano byte per byte come sono: niente conversione degli «a capo» su Windows
+# (core.autocrlf). pdf.js si carica controllando i suoi byte con la SRI (apps/editortex/js/06-pdf.js): con gli «a capo»
+# cambiati il controllo fallisce e il PDF non si apre («Failed to fetch»).
+apps/*/vendor/** -text
