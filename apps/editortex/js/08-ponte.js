@@ -1,8 +1,10 @@
 /* ============ FORMULE, TABELLE E FIGURE NEGLI ALTRI EDITOR (PIANO-EDITORTEX.md, fase E4; decisioni 6 e 7) ============
    Objects: l'oggetto sotto il cursore (07-objects.js). Il suo tratto si evidenzia appena e nella barra delle attività
    si accende l'icona dell'editor giusto (∿ TikZ, Σ MathTeX, ▦ TableTeX; con una formula dentro una tabella se ne
-   accendono due). Un clic sull'icona apre quell'oggetto; senza oggetto apre l'editor vuoto e il nuovo oggetto entra
-   al cursore alla prima modifica. Cmd/Ctrl+E apre l'oggetto più interno sotto il cursore. La scorciatoia la tiene
+   accendono due), con il pallino giallo. Solo un'icona accesa si può cliccare, e apre quell'oggetto; senza un oggetto
+   del suo tipo sotto il cursore l'icona è spenta (gli editor da soli si aprono dalla barra in alto dello Studio).
+   openNew (un oggetto nuovo che entra al cursore alla prima modifica) resta per chi lo chiama. Cmd/Ctrl+E apre
+   l'oggetto più interno sotto il cursore. La scorciatoia la tiene
    questa pagina, non il menu dell'app: in TableTeX Cmd/Ctrl+E serve per la formula della cella.
    Ponte: il protocollo dei ponti della famiglia Tavolo, con il nome #editortex=:
      EditorTeX → Studio  {type:'studio:open', app, hash:'#editortex=<base64 di {id, tex, origin, where, line, kind, mode}>'}
@@ -55,10 +57,11 @@ const Ponte = (() => {
     for (const b of document.querySelectorAll('#act .tool')){
       const app = b.dataset.tool, o = objs.find(x => x.app === app), kind = KIND[app];
       b.classList.toggle('lit', !!o);
-      b.disabled = !can;
+      /* si clicca solo con l'oggetto sotto il cursore (il pallino giallo) */
+      b.disabled = !can || !o;
       const t = !can ? `Apri un file .tex per usare Tavolo ${NAME[app]}`
         : o ? `${LABEL[kind]} sotto il cursore: apri in Tavolo ${NAME[app]}${o === top ? ' (Cmd/Ctrl+E)' : ''}`
-        : `Nuova ${kind === 'tikz' ? 'figura' : kind} in Tavolo ${NAME[app]}, al cursore`;
+        : `Metti il cursore su una ${kind === 'tikz' ? 'figura' : kind} per aprirla in Tavolo ${NAME[app]}`;
       b.title = t; b.setAttribute('aria-label', t);
     }
   }
@@ -110,17 +113,17 @@ const Ponte = (() => {
     if (!send(app, { id, tex: BLANK[kind], origin: location.origin, where: rel, line: pos.lineNumber, kind, mode, fresh: true })) drop(id);
     return id;
   }
-  /* l'icona di un editor: il suo oggetto sotto il cursore, o uno nuovo */
+  /* l'icona di un editor: il suo oggetto sotto il cursore (senza, l'icona è spenta e non fa niente) */
   function tool(app){
-    if (!isTex(Editor.current())){ toast('Apri prima un file .tex'); return null; }
+    if (!isTex(Editor.current())) return null;
     const o = under().find(x => x.app === app);
-    return o ? openObject(o) : openNew(app);
+    return o ? openObject(o) : null;
   }
   /* Cmd/Ctrl+E: l'oggetto più interno sotto il cursore */
   function openHere(){
     if (!isTex(Editor.current())){ toast('Apri prima un file .tex'); return null; }
     const o = under()[0];
-    if (!o){ toast('Nessuna formula, tabella o figura sotto il cursore: per crearne una usa le icone ∿ Σ ▦ a sinistra', 3600); return null; }
+    if (!o){ toast('Nessuna formula, tabella o figura sotto il cursore', 3000); return null; }
     return openObject(o);
   }
 

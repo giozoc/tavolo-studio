@@ -95,7 +95,7 @@ try {
   check('E4: il suggerimento dell\'icona dice che cosa si apre (e la scorciatoia)', /Formula sotto il cursore: apri in Tavolo MathTeX \(Cmd\/Ctrl\+E\)/.test(await f.getAttribute('#a-mathtex', 'title')), await f.getAttribute('#a-mathtex', 'title'));
   await caret(5, 3);
   check('E4: nel testo normale niente icone accese, niente evidenza', await until(async () => (await lit()).length === 0 && await f.evaluate(() => !document.querySelector('#ed .et-obj')), 2000));
-  check('E4: senza oggetto l\'icona propone l\'oggetto nuovo', /Nuova tabella in Tavolo TableTeX, al cursore/.test(await f.getAttribute('#a-tabletex', 'title')), await f.getAttribute('#a-tabletex', 'title'));
+  check('E4: senza oggetto l\'icona è spenta e il suggerimento dice dove mettere il cursore', await f.evaluate(() => $('a-tabletex').disabled) && /Metti il cursore su una tabella per aprirla in Tavolo TableTeX/.test(await f.getAttribute('#a-tabletex', 'title')), await f.getAttribute('#a-tabletex', 'title'));
   check('E4: nel menu File la voce per l\'oggetto, senza scorciatoia del menu (Cmd/Ctrl+E lo tiene l\'EditorTeX)', await app.evaluate(({ Menu }) => { const i = Menu.getApplicationMenu().getMenuItemById('object'); return !!i && !i.accelerator; }));
 
   // --- Cmd/Ctrl+E su una formula in linea ---
@@ -169,14 +169,19 @@ try {
   const lines = async () => (await text('lezione.tex')).split('\n');
   const blankLine = (await lines()).indexOf('', 5) + 1;
   await caret(blankLine, 1);
-  await f.click('#a-mathtex');
+  /* le icone laterali senza un oggetto sotto il cursore sono spente: l'oggetto nuovo si prova con Ponte.openNew */
+  check('E4: senza oggetto sotto il cursore le icone laterali sono spente', await until(() => f.evaluate(() => [...document.querySelectorAll('#act .tool')].every(b => b.disabled && !b.classList.contains('lit'))), 2000));
+  await f.click('#a-mathtex', { force: true }); await sleep(800);
+  check('E4: e un clic sull\'icona spenta non apre niente', await sel('editortex') === 'true');
+  const fresh = app => f.evaluate(a => { Ponte.openNew(a); }, app);
+  await fresh('mathtex');
   await until(async () => !!(await ponte('mathtex')), 15000);
   p = await ponte('mathtex');
-  check('E4: senza oggetto, l\'icona apre MathTeX vuoto («Nuova formula per …»)', await srcOf('mathtex') === '' && /Nuova formula per lezione\.tex/.test(p.bar), p);
+  check('E4: un oggetto nuovo apre MathTeX vuoto («Nuova formula per …»)', await srcOf('mathtex') === '' && /Nuova formula per lezione\.tex/.test(p.bar), p);
   const before = await text('lezione.tex');
   await done('mathtex'); await until(async () => await sel('editortex') === 'true', 4000);
   check('E4: «Fatto» senza aver scritto nulla: il codice non cambia', await text('lezione.tex') === before);
-  await caret(blankLine, 1); await f.click('#a-mathtex');
+  await caret(blankLine, 1); await fresh('mathtex');
   await until(async () => !!(await ponte('mathtex')), 15000);
   await setSrc('mathtex', "setSource('E = mc^2')");
   check('E4: la formula nuova entra al cursore, in display su una riga vuota (\\[ … \\])', await until(async () => (await lines())[blankLine - 1] === '\\[ E = mc^2 \\]', 4000), (await lines())[blankLine - 1]);
@@ -186,7 +191,7 @@ try {
   /* in linea, in mezzo al testo */
   const vel = (await lines()).findIndex(l => l.endsWith('e la velocità')) + 1;
   await caret(vel, (await lines())[vel - 1].length + 1);
-  await f.click('#a-mathtex'); await until(async () => !!(await ponte('mathtex')), 15000);
+  await fresh('mathtex'); await until(async () => !!(await ponte('mathtex')), 15000);
   await setSrc('mathtex', "setSource('v')");
   check('E4: in mezzo al testo la formula nuova è in linea ($…$)', await until(async () => (await lines())[vel - 1].endsWith('e la velocità$v$'), 4000), (await lines())[vel - 1]);
   await done('mathtex'); await until(async () => await sel('editortex') === 'true', 4000);
@@ -194,7 +199,7 @@ try {
   const nb = (await lines()).indexOf('\\[ E = m c^2 \\]') + 1;
   await caret(nb, 1);
   await f.evaluate(() => { const ed = Editor.editor(); ed.trigger('prova', 'type', { text: '\n' }); ed.setPosition({ lineNumber: ed.getPosition().lineNumber - 1, column: 1 }); });
-  await f.click('#a-tabletex'); await until(async () => !!(await ponte('tabletex')), 15000);
+  await fresh('tabletex'); await until(async () => !!(await ponte('tabletex')), 15000);
   check('E4: una tabella nuova: TableTeX si apre con una tabella da riempire', (await srcOf('tabletex')).includes('\\begin{tabular}{ll}'), await srcOf('tabletex'));
   await setSrc('tabletex', "setSource(St.src.replace('A & B', 'Tempo & Spazio'))");
   check('E4: e la tabella entra nel codice al cursore', await until(async () => (await text('lezione.tex')).includes('\\begin{tabular}{ll}\n  Tempo & Spazio \\\\\n\\end{tabular}\n\\[ E = m c^2 \\]'), 4000), await text('lezione.tex'));
@@ -214,7 +219,7 @@ try {
 
   // --- messaggi estranei ---
   await f.click('#tabs .tab[data-rel="lezione.tex"]'); await caret(14, 5);
-  await f.click('#a-tikz'); await until(async () => !!(await ponte('tikz')), 15000);
+  await fresh('tikz'); await until(async () => !!(await ponte('tikz')), 15000);
   const bid = await win.evaluate(() => TavoloStudio.frames.tikz.contentWindow.__ponte.id);
   const s0 = await text('lezione.tex');
   await f.evaluate(id => window.dispatchEvent(new MessageEvent('message', { data: { type: 'tavolo:snippet', id, kind: 'tikz', tex: 'ALTRA ORIGINE' }, origin: 'http://altro.example', source: window.parent })), bid);

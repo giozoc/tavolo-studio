@@ -51,6 +51,8 @@ body.resizing iframe,body.resizing #ed{pointer-events:none}
 .ab .on{display:none;position:absolute;right:5px;top:5px;width:7px;height:7px;border-radius:50%;background:var(--sel);box-shadow:0 0 0 2px var(--panel)}
 .ab.lit .on{display:block}
 .ab.lit{color:var(--ink)}
+/* TikZ, MathTeX, TableTeX senza un loro oggetto sotto il cursore: spente (08-ponte.js) */
+.ab:disabled{opacity:.35;cursor:default;background:none;color:var(--muted-g)}
 .ab-sep{width:22px;height:1px;margin:4px 0;background:var(--line)}
 .ab-fill{flex:1}
 

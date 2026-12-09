@@ -157,11 +157,11 @@ const Activity = (() => {
   }
   /* un clic sull'icona del pannello aperto lo chiude, come in Visual Studio Code */
   for (const b of document.querySelectorAll('#act [data-panel]')) b.onclick = () => show(panel === b.dataset.panel ? '' : b.dataset.panel);
-  /* TikZ, MathTeX, TableTeX: si accendono con l'oggetto sotto il cursore e lo aprono (08-ponte.js) */
+  /* TikZ, MathTeX, TableTeX: si accendono con l'oggetto sotto il cursore e solo allora lo aprono (08-ponte.js) */
   /* frecce su e giù tra le icone */
   $('act').addEventListener('keydown', e => {
     if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
-    const bs = [...document.querySelectorAll('#act .ab')]; const k = bs.indexOf(document.activeElement); if (k < 0) return;
+    const bs = [...document.querySelectorAll('#act .ab:not(:disabled)')]; const k = bs.indexOf(document.activeElement); if (k < 0) return;
     bs[(k + (e.key === 'ArrowDown' ? 1 : bs.length - 1)) % bs.length].focus(); e.preventDefault();
   });
   show(panel);
