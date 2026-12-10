@@ -7,7 +7,8 @@
    l'oggetto più interno sotto il cursore. La scorciatoia la tiene
    questa pagina, non il menu dell'app: in TableTeX Cmd/Ctrl+E serve per la formula della cella.
    Ponte: il protocollo dei ponti della famiglia Tavolo, con il nome #editortex=:
-     EditorTeX → Studio  {type:'studio:open', app, hash:'#editortex=<base64 di {id, tex, origin, where, line, kind, mode}>'}
+     EditorTeX → Studio  {type:'studio:open', app, hash:'#editortex=<base64 di {id, tex, origin, where, line, kind, mode, pre}>'}
+                         (pre, solo per TikZ: i colori e gli stili definiti fuori dalla figura, tikzDefs)
      editor → EditorTeX  {type:'tavolo:snippet', id, kind, tex}   (inoltrato dallo Studio, solo a chi ha aperto il ponte)
      editor → EditorTeX  {type:'tavolo:done', id}                 («Fatto»: lo Studio torna qui; il cursore va sull'oggetto)
    Il tratto dell'oggetto si segue con una decorazione di Monaco: resta agganciato anche se intanto il codice intorno
@@ -86,6 +87,39 @@ const Ponte = (() => {
     window.parent.postMessage({ type: 'studio:open', app, hash: '#editortex=' + b64(payload) }, location.origin);
     return true;
   }
+  /* i colori e gli stili che la figura usa ma che sono definiti fuori (nel preambolo del documento principale, nei file che
+     legge con \input, nel file prima della figura): TikZ li riceve a parte (pre) e ci disegna senza metterli nel codice,
+     altrimenti un colore definito con \definecolor gli è sconosciuto e la figura viene nera */
+  function tikzDefs(rel, text, at){
+    const items = [], seen = new Set();
+    const add = (t, end, base, depth) => {
+      if (t == null) return;
+      const d = TexIndex.defs(t, end);
+      for (const x of d.list) items.push({ k: base + x.at / 1e9, text: x.text });
+      if (depth) for (const i of d.inputs){
+        const r = Project.resolve(i.target); if (!r || r === rel || seen.has(r)) continue;
+        seen.add(r); const it = Project.text(r); if (it != null) add(it, null, base + i.at / 1e9, depth - 1);
+      }
+    };
+    const main = typeof Compile !== 'undefined' ? Compile.target() : null;
+    if (main && main !== rel){
+      seen.add(main);
+      const mt = Project.text(main);
+      if (mt != null){ const b = TexIndex.blank(mt).search(/\\begin\s*\{document\}/); add(mt, b < 0 ? null : b, 0, 1); }
+    }
+    seen.add(rel);
+    add(text, at, 1, 1);
+    items.sort((a, b) => a.k - b.k);
+    const out = []; for (const x of items) if (!out.includes(x.text)) out.push(x.text);
+    return out.join('\n');
+  }
+  /* per una figura TikZ si aspetta di aver letto i file del progetto (per i colori definiti negli altri file) */
+  function sendLater(app, payload, id, rel, text, at){
+    if (app !== 'tikz'){ if (!send(app, payload)) drop(id); return; }
+    const go = () => { try { payload.pre = tikzDefs(rel, text, at); } catch (e) {} if (!send(app, payload)) drop(id); };
+    if (typeof Project === 'undefined' || !studio()){ go(); return; }
+    Promise.race([Project.refresh(), new Promise(r => setTimeout(r, 1500))]).catch(() => {}).then(go);
+  }
   function openObject(o){
     const rel = Editor.current(), model = Editor.editor().getModel(), text = model.getValue();
     let [a, b] = TexObjects.range(o);
@@ -96,7 +130,7 @@ const Ponte = (() => {
     const br = { app: o.app, kind: o.kind, rel, model, dec, cur: tex, pending: null };
     bridges.set(id, br); watch(br);
     const line = model.getPositionAt(o.s).lineNumber;
-    if (!send(o.app, { id, tex, origin: location.origin, where: rel, line, kind: o.kind, mode: o.mode })) drop(id);
+    sendLater(o.app, { id, tex, origin: location.origin, where: rel, line, kind: o.kind, mode: o.mode }, id, rel, text, a);
     return id;
   }
   function openNew(app){
@@ -110,7 +144,7 @@ const Ponte = (() => {
     const dec = model.deltaDecorations([], [{ range: rangeOf(model, at, at), options: { stickiness: STICK } }])[0];
     const br = { app, kind, rel, model, dec, cur: '', pending, blank: BLANK[kind] };
     bridges.set(id, br); watch(br);
-    if (!send(app, { id, tex: BLANK[kind], origin: location.origin, where: rel, line: pos.lineNumber, kind, mode, fresh: true })) drop(id);
+    sendLater(app, { id, tex: BLANK[kind], origin: location.origin, where: rel, line: pos.lineNumber, kind, mode, fresh: true }, id, rel, model.getValue(), at);
     return id;
   }
   /* l'icona di un editor: il suo oggetto sotto il cursore (senza, l'icona è spenta e non fa niente) */

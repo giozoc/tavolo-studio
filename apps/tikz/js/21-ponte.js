@@ -1,6 +1,7 @@
 /* ============ PONTE CON TAVOLO EDITORTEX ============
    Quando Tavolo EditorTeX apre una figura del codice (icona ∿ o Cmd/Ctrl+E), l'indirizzo porta la figura nel
-   frammento: #editortex=<base64 di {id, tex, origin, where (il file), line, kind:'tikz'}>. La figura entra nell'editor come un sorgente
+   frammento: #editortex=<base64 di {id, tex, origin, where (il file), line, kind:'tikz', pre}>; pre sono i colori e gli stili
+   definiti nel documento fuori dalla figura (\definecolor, \colorlet, \tikzset…): valgono per il disegno (EXT_PRE, 09-render.js). La figura entra nell'editor come un sorgente
    qualsiasi; ogni 350 ms, se il testo è cambiato, torna all'editor che l'ha aperta con postMessage ({type:'tavolo:snippet', id,
    kind:'tikz', tex}), solo verso l'origine che l'ha aperta: la finestra che ha aperto questa (window.opener) oppure,
    dentro Tavolo Studio, la pagina che contiene questa scheda, che inoltra i messaggi.
@@ -21,6 +22,8 @@
   Storage.prototype.setItem=function(k,v){ if (this===localStorage && KEEP.has(k)) return; return setItem0.call(this,k,v); };
   Storage.prototype.removeItem=function(k){ if (this===localStorage && KEEP.has(k)) return; return removeItem0.call(this,k); };
 
+  /* i colori e gli stili definiti nel documento fuori dalla figura: si disegna con questi, ma nel codice non entrano */
+  if (typeof d.pre==='string') EXT_PRE=d.pre;
   hist.length=0; fut.length=0;
   setSource(d.tex.replace(/\s+$/,'')+'\n', {record:false});
   requestAnimationFrame(()=>{ try { fitView(); } catch(e){} });

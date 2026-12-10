@@ -68,6 +68,27 @@ check('bib: tipo, riga, autore, titolo, anno (anche da date)', B[0].type === 'bo
   && B[1].type === 'article' && B[1].line === 9 && B[1].author === 'Albert Einstein' && B[1].year === '1905', B);
 check('blank: i commenti diventano spazi, le righe restano', T.blank('a % b\nc').length === 'a % b\nc'.length && T.blank('a % b\nc') === 'a    \nc');
 
+const DEFS = String.raw`\documentclass{article}
+\usepackage{tikz}
+\definecolor{mio}{RGB}{10, 120, 200} % \definecolor{commento}{rgb}{0,0,0}
+\definecolor[named]{altro}{HTML}{FF8800}
+\colorlet{chiaro}{mio!30}
+\tikzset{
+  nodo/.style={draw=mio, fill=chiaro},
+}
+\tikzstyle{vecchio}=[fill=altro] testo dopo
+\input{colori}
+\begin{document}
+\begin{tikzpicture}\definecolor{dentro}{rgb}{1,0,0}\end{tikzpicture}
+\begin{tikzpicture}X\end{tikzpicture}
+\definecolor{dopo}{rgb}{0,1,0}
+\end{document}`;
+const D = T.defs(DEFS, DEFS.lastIndexOf('\\begin{tikzpicture}'));
+check('defs: colori e stili prima della figura, fuori dai commenti e dalle altre figure', D.text === [
+  '\\definecolor{mio}{RGB}{10, 120, 200}', '\\definecolor[named]{altro}{HTML}{FF8800}', '\\colorlet{chiaro}{mio!30}',
+  '\\tikzset{ nodo/.style={draw=mio, fill=chiaro}, }', '\\tikzstyle{vecchio}=[fill=altro]'].join('\n'), D.text);
+check('defs: i file letti con \\input, da seguire', D.inputs.length === 1 && D.inputs[0].target === 'colori', D.inputs);
+
 const bad = results.filter(r => !r[1]);
 console.log(`\n${results.length - bad.length}/${results.length} OK`);
 process.exit(bad.length ? 1 : 0);

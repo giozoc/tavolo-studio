@@ -5,6 +5,7 @@
    TexIndex.outline(tex)  → [{kind, level, title, line, target?}]  parti, capitoli, sezioni, frame e \input/\include
                              nell'ordine del file; kind 'input' ha target (il nome scritto nel comando)
    TexIndex.plain(t)      → il titolo senza comandi (\textbf{x} → x, ~ → spazio)
+   TexIndex.defs(tex,end) → {text, list, inputs}  colori e stili TikZ definiti prima di end (per le figure aperte in TikZ)
    Le righe partono da 1. I percorsi di \input si leggono, come fa LaTeX, dalla cartella del documento principale. */
 const TexIndex = (() => {
   const VERB = /^(verbatim\*?|Verbatim\*?|lstlisting|minted|comment|filecontents\*?)$/;
@@ -125,6 +126,34 @@ const TexIndex = (() => {
     for (const f of out) if (f.kind === 'frame' && !f.title) f.title = '(frame senza titolo)';
     return out;
   }
-  return { labels, bib, outline, plain, blank, LEVEL };
+  /* le definizioni che servono a disegnare una figura TikZ fuori dal documento: colori (\definecolor, \colorlet,
+     \providecolor) e stili (\tikzset, \tikzstyle, \pgfplotsset, …), fuori dai commenti e dalle figure, prima di end.
+     Ritorna i comandi interi, uno per riga, e i \input/\include incontrati (per seguirli). */
+  const DEF_RE = /\\(definecolor|providecolor|colorlet|tikzset|tikzstyle|tikzcdset|ctikzset|tikzumlset|pgfplotsset)(?![a-zA-Z])/g;
+  const DEF_ARGS = { definecolor: 3, providecolor: 3, colorlet: 2, tikzstyle: 2 };
+  function defs(tex, end){
+    const raw = String(tex || ''), s = blank(raw), stop = end == null ? s.length : Math.min(end, s.length);
+    const out = [], inputs = [];
+    const pics = []; for (const m of s.matchAll(/\\begin\s*\{(tikzpicture|circuitikz|tikzcd)\}/g)){ const e = s.indexOf('\\end{' + m[1] + '}', m.index); pics.push([m.index, e < 0 ? s.length : e]); }
+    for (const m of s.slice(0, stop).matchAll(/\\(input|include)\s*\{([^{}]+)\}/g)) inputs.push({ at: m.index, target: m[2].trim() });
+    let m;
+    DEF_RE.lastIndex = 0;
+    while ((m = DEF_RE.exec(s)) && m.index < stop){
+      if (pics.some(([a, b]) => m.index > a && m.index < b)) continue;
+      /* gli argomenti: [..] e {..}, e per \tikzstyle{nome}=[..] anche «=» */
+      const want = DEF_ARGS[m[1]] || 1;
+      let p = m.index + m[0].length, n = 0;
+      while (n < want){
+        let q = p; while (q < s.length && /\s/.test(s[q])) q++;
+        if (s[q] === '{'){ const g = group(s, q); if (!g) break; p = g[1] + 1; n++; }
+        else if (s[q] === '[' && (n === 0 || m[1] === 'tikzstyle')){ const g = group(s, q, '[', ']'); if (!g) break; p = g[1] + 1; if (m[1] === 'tikzstyle' && n) n = want; }
+        else if (s[q] === '=' && m[1] === 'tikzstyle' && n){ p = q + 1; }
+        else break;
+      }
+      if (n) out.push({ at: m.index, text: s.slice(m.index, p).replace(/\s*\n\s*/g, ' ') });
+    }
+    return { text: out.map(d => d.text).join('\n'), list: out, inputs };
+  }
+  return { labels, bib, outline, plain, blank, defs, LEVEL };
 })();
 if (typeof module !== 'undefined' && module.exports) module.exports = TexIndex;

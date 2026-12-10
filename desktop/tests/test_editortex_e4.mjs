@@ -24,7 +24,7 @@ const MOD = process.platform === 'darwin' ? 'Meta' : 'Control';
 
 const LEZ = String.raw`\documentclass{article}
 \usepackage{amsmath}
-\usepackage{tikz}
+\usepackage{tikz}\definecolor{mio}{RGB}{10,120,200}
 \begin{document}
 \section{Il moto}
 La legge oraria è $s = \tfrac12 a t^2$ e la velocità
@@ -160,6 +160,7 @@ try {
   check('E4: dentro tikzpicture si accende TikZ', await until(async () => JSON.stringify(await lit()) === '["tikz"]', 2000), await lit());
   await win.keyboard.press(`${MOD}+e`);
   check('E4: la figura si apre in TikZ', await until(async () => await sel('tikz') === 'true' && (await srcOf('tikz')).startsWith('\\begin{tikzpicture}'), 15000));
+  check('E4: con la figura arrivano i colori definiti nel documento (\\definecolor)', (await win.evaluate(() => TavoloStudio.frames.tikz.contentWindow.eval('EXT_PRE'))) === '\\definecolor{mio}{RGB}{10,120,200}');
   await setSrc('tikz', "setSource(src.replace('(2,1)', '(3,1)'))");
   check('E4: la modifica della figura torna nel codice', await until(async () => (await text('lezione.tex')).includes('\\draw[blue, thick] (0,0) -- (3,1);'), 4000));
   await done('tikz'); await until(async () => await sel('editortex') === 'true', 4000);

@@ -161,11 +161,12 @@ function run(a, b, ctx){
         const g=readGroup(cmd.end); let j=g?g.e+1:cmd.end; j=skipWS(j,b); if(S[j]==='=') j++;
         const op=readOpt(j); if (g&&op){ ctx.styles[g.text.trim()]=op.text; j=op.e+1; }
         i=j; break; }
-      case 'definecolor': {
-        const a1=readGroup(cmd.end), a2=a1&&readGroup(a1.e+1), a3=a2&&readGroup(a2.e+1);
-        if (a3){ defineColor(a1.text, a2.text, a3.text); i=a3.e+1; } else i=cmd.end; break; }
+      case 'definecolor': case 'providecolor': {
+        /* \definecolor[named]{nome}{modello}{valori}: l'opzione si salta */
+        const o=readOpt(cmd.end), a1=readGroup(o?o.e+1:cmd.end), a2=a1&&readGroup(a1.e+1), a3=a2&&readGroup(a2.e+1);
+        if (a3){ if (name==='definecolor' || !namedColor(a1.text.trim())) defineColor(a1.text, a2.text, a3.text); i=a3.e+1; } else i=cmd.end; break; }
       case 'colorlet': {
-        const a1=readGroup(cmd.end), a2=a1&&readGroup(a1.e+1);
+        const o=readOpt(cmd.end), a1=readGroup(o?o.e+1:cmd.end), a2=a1&&readGroup(a1.e+1);
         if (a2){ const c=parseColor(a2.text); if(c&&c!=='none') userColors[a1.text.trim()]=c; i=a2.e+1; } else i=cmd.end; break; }
       case 'def': case 'gdef': case 'edef': case 'xdef': {
         const m=/^\\([a-zA-Z@]+)/.exec(S.slice(cmd.end, cmd.end+40));

@@ -12,11 +12,15 @@ function findFigures(src){
   }
   return out;
 }
-const PRE_RE = /\\(tikzset|tikzumlset|tikzcdset|ctikzset|pgfplotsset|pgfplotstableread|definecolor|colorlet|tikzstyle|newcommand|renewcommand|def|pgfmathsetmacro)\b/g;
+const PRE_RE = /\\(tikzset|tikzumlset|tikzcdset|ctikzset|pgfplotsset|pgfplotstableread|definecolor|providecolor|colorlet|tikzstyle|newcommand|renewcommand|def|pgfmathsetmacro)\b/g;
+/* definizioni che arrivano da fuori (la figura aperta da Tavolo EditorTeX: i colori e gli stili del documento, 21-ponte.js).
+   Valgono come un preambolo nascosto: non stanno nel codice e non tornano indietro. */
+let EXT_PRE = '';
 function renderFigure(src, fig){
   S = src; R = newRender(); DEFS=[]; DEFN=0; userColors={};
   const base = {frame:affineFrame(M_ID), style:newStyle(), styles:{}, vars:{}, warn:mkWarn(fig?fig.s:0), axis:null, axisDefaults:[], scope:{clip:null}, layer:null};
   czReset(src, fig);
+  if (EXT_PRE){ S = EXT_PRE; try { run(0, EXT_PRE.length, base); } catch(e){} S = src; }
   // preambolo: comandi fuori dalle figure
   const figs = fig ? [fig] : [];
   PRE_RE.lastIndex=0; let m;

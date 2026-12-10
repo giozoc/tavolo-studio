@@ -194,7 +194,9 @@ function libsFor(code){
 }
 function standalone(){
   const code=figureCode(); const libs=libsFor(code);
-  const pre = figs.length ? src.slice(0, figs[0].s).split('\n').filter(l=>/^\s*\\(definecolor|colorlet|tikzset|tikzumlset|tikzcdset|ctikzset|pgfplotsset|pgfplotstableread|usetikzlibrary|newcommand|def|tikzstyle)/.test(l)).join('\n') : '';
+  const pre0 = figs.length ? src.slice(0, figs[0].s).split('\n').filter(l=>/^\s*\\(definecolor|providecolor|colorlet|tikzset|tikzumlset|tikzcdset|ctikzset|pgfplotsset|pgfplotstableread|usetikzlibrary|newcommand|def|tikzstyle)/.test(l)).join('\n') : '';
+  /* con le definizioni del documento da cui viene la figura (EditorTeX), così il PDF ha gli stessi colori */
+  const pre = [EXT_PRE, pre0].filter(Boolean).join('\n');
   const pgf = /\\begin\{(axis|semilogxaxis|semilogyaxis|loglogaxis)\}|\\addplot|\\pgfplotstableread/.test(code+pre);
   const uml = /\\uml[a-zA-Z]|\\begin\{uml|\\tikzumlset/.test(code+pre);
   const cd = /\\begin\{tikzcd\}|\\tikzcdset/.test(code+pre);

@@ -49,16 +49,31 @@ function namedColor(n){
   const lc = Object.keys(BASE_COLORS).find(k=>k.toLowerCase()===n.toLowerCase());
   return lc ? BASE_COLORS[lc] : null;
 }
+const hsb2rgb = (h,s,b) => { const f = n => { const k=(n+h*6)%6; return b - b*s*Math.max(0, Math.min(k, 4-k, 1)); }; return [f(5), f(3), f(1)]; };
 function defineColor(name, model, val){
-  const v = val.split(',').map(s=>parseFloat(s));
-  let c=null;
-  model = model.trim();
-  if (model==='rgb') c=v;
-  else if (model==='RGB') c=v.map(x=>x/255);
-  else if (model==='HTML'){ const h=val.trim(); c=[0,2,4].map(k=>parseInt(h.substr(k,2),16)/255); }
-  else if (model==='gray') c=[v[0],v[0],v[0]];
-  else if (model==='cmyk'){ const [C,M,Y,K]=v; c=[(1-C)*(1-K),(1-M)*(1-K),(1-Y)*(1-K)]; }
-  if (c && c.every(x=>!isNaN(x))) userColors[name.trim()] = c;
+  /* modelli di xcolor; con più modelli («rgb/cmyk» e valori «…/…») vale il primo che si sa leggere */
+  const ms = model.split('/'), vs = String(val).split('/');
+  for (let k=0; k<ms.length; k++){
+    const c = colorFrom(ms[k].trim(), (vs[k]!==undefined ? vs[k] : vs[0]).trim());
+    if (c && c.length===3 && c.every(x=>!isNaN(x))){ userColors[name.trim()] = c.map(x=>clamp(x,0,1)); return; }
+  }
+}
+function colorFrom(model, val){
+  const v = val.split(/\s*,\s*|\s+/).filter(Boolean).map(s=>parseFloat(s));
+  switch (model){
+    case 'rgb': return v;
+    case 'RGB': return v.map(x=>x/255);
+    case 'HTML': { const h=val.replace(/^#/,''); return /^[0-9a-fA-F]{6}$/.test(h) ? [0,2,4].map(k=>parseInt(h.substr(k,2),16)/255) : null; }
+    case 'gray': return [v[0],v[0],v[0]];
+    case 'Gray': return [v[0]/15,v[0]/15,v[0]/15];
+    case 'cmyk': { const [C,M,Y,K]=v; return [(1-C)*(1-K),(1-M)*(1-K),(1-Y)*(1-K)]; }
+    case 'cmy': return v.map(x=>1-x);
+    case 'hsb': return hsb2rgb(v[0],v[1],v[2]);
+    case 'Hsb': return hsb2rgb(v[0]/360,v[1],v[2]);
+    case 'HSB': return hsb2rgb(v[0]/240,v[1]/240,v[2]/240);
+    case 'named': { const c=parseColor(val); return c && c!=='none' ? c : null; }
+  }
+  return null;
 }
 const css = c => !c ? 'none' : c==='none' ? 'none' : '#'+c.map(v=>Math.round(clamp(v,0,1)*255).toString(16).padStart(2,'0')).join('');
 const isColorWord = w => parseColor(w)!==null && !/^-?[\d.]/.test(w);
