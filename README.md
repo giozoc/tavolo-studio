@@ -83,6 +83,7 @@ tavolo-studio/
 │   └── editortex/          # Tavolo EditorTeX, solo nell'app per PC (con Monaco e pdf.js in vendor/)
 ├── desktop/                # l'app per PC (Electron): guscio, compilazione, cartella di lavoro
 ├── tests/
+│   ├── avvio.py            # il browser delle prove, comune allo Studio e ai tre editor (file serviti, CDN da LOCAL_LIBS)
 │   ├── harness.py          # avvio dello Studio in Chromium headless
 │   ├── requirements.txt    # playwright, pymupdf
 │   ├── test_studio.py      # schede, tema, ponte, versioni dei file, nessun file rimasto di vecchi editor
