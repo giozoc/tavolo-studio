@@ -87,6 +87,7 @@ tavolo-studio/
 │   └── readme_shot.py      # immagine del README (docs/studio.png)
 ├── docs/studio.png
 ├── .github/workflows/prove.yml   # prove automatiche su GitHub
+├── eslint.config.mjs       # controllo del codice (npm run lint)
 └── LICENSE
 ```
 
@@ -114,7 +115,9 @@ e apri il browser su `http://localhost:8000`. Serve un server statico qualsiasi.
 
 ## Prove automatiche
 
-Servono Python e Playwright (`pip install -r tests/requirements.txt && playwright install chromium`). Su GitHub le prove partono da sole a ogni push (`.github/workflows/prove.yml`); quelle con `pdflatex` si avviano a mano dalla scheda Actions.
+Servono Python e Playwright (`pip install -r tests/requirements.txt && playwright install chromium`). Su GitHub le prove partono da sole a ogni push (`.github/workflows/prove.yml`), anche quelle dell'app per PC su Linux e Windows; quelle con `pdflatex` si avviano a mano dalla scheda Actions.
+
+Il controllo del codice con ESLint si lancia dalla cartella principale: `npm install && npm run lint`. Trova i nomi che nessuno script dichiara e quelli dichiarati in due script della stessa app. Gli editor sono script classici che condividono i nomi globali, e `eslint.config.mjs` li ricava dall'ordine degli script negli `index.html`.
 
 ```bash
 cd tests && python test_studio.py           # cornice: schede, pagina dell'EditorTeX, tema, ponte delle formule
