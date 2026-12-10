@@ -1,14 +1,11 @@
 /* ============ INTERFACCIA: editor, vista, cronologia ============ */
-const $ = id => document.getElementById(id);
 const ed=$('ed'), hl=$('hl'), gut=$('gut'), cv=$('cv'), drawG=$('draw'), overG=$('over');
 let src='', figs=[], figIdx=0, lastR=null, selStart=null, selNode=null;
 let view={x:-2, y:-6, k:56};
 let hist=[], fut=[], histTimer=null, renderTimer=null;
 let snapOn=true, snapStep=.25;
-const store = { get(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }, set(k,v){ try{ localStorage.setItem(k,v); }catch(e){} } };
 
 /* ---------- evidenziazione ---------- */
-const esc = s => s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
 function hlText(t){
   return t.replace(/(%[^\n]*)|(\\(?:begin|end)\s*\{[^}\n]*\})|(\\[a-zA-Z@]+|\\.)|(-?\b\d*\.?\d+(?:cm|mm|pt|em|ex|in)?\b)|([\[\]])|([{}()])|([&<>])/g,
     (m,com,env,cmd,num,br,par,ent)=> com?`<span class="t-com">${esc(com)}</span>` : env?`<span class="t-env">${esc(env)}</span>` : cmd?`<span class="t-cmd">${esc(cmd)}</span>` : num?`<span class="t-num">${num}</span>` : br?`<span class="t-opt">${br}</span>` : par?`<span class="t-br">${par}</span>` : esc(ent));
@@ -166,62 +163,21 @@ function toWorld(e){ const r=cv.getBoundingClientRect(); return [view.x+(e.clien
 const toPagePt = w => [w[0], -w[1]];
 function snapPage(p, force){ if (!(snapOn||force)) return p; const s=snapStep; return [Math.round(p[0]/s)*s, Math.round(p[1]/s)*s]; }
 
-/* ---------- messaggi brevi ---------- */
-let toastT=null;
-function toast(msg){ const t=$('toast'); t.textContent=msg; t.classList.add('on'); clearTimeout(toastT); toastT=setTimeout(()=>t.classList.remove('on'),1600); }
-let hintT=null;
-function hint(msg, ms=2200){ const h=$('hint'); h.textContent=msg; h.classList.add('on'); clearTimeout(hintT); if(ms) hintT=setTimeout(()=>h.classList.remove('on'),ms); }
-async function copyText(t, okMsg='Copiato negli appunti'){
-  try { await navigator.clipboard.writeText(t); toast(okMsg); return true; }
-  catch(e){ toast('Copia non disponibile: seleziona il testo e usa Ctrl+C'); return false; }
+/* ---------- dal nucleo comune (../../js/nucleo.js): $, esc, store, toast, hint, copyText, il tema, il divisore, il
+   codice nascosto e il menu del telefono, con le chiavi di TikZ (tz-) ---------- */
+toast.ms=1600;
+splitter('tz-split', 300, () => applyView());
+
+/* il codice nascosto: il foglio prende tutta la larghezza e il ResizeObserver di #cv ricalcola la vista */
+const setCode = codePane('tz-code', () => { if (typeof applyView === 'function') applyView(); });
+
+/* sul telefono il passo della griglia va nel menu «…» con la sua didascalia, che c'è solo lì */
+{
+  const cap=document.createElement('span'); cap.className='mcap'; cap.textContent='Passo della griglia';
+  phoneMenu(['b-open','b-data','b-ex','snapstep','b-theme'], phone => { if (phone) $('snapstep').before(cap); else cap.remove(); });
 }
 
-/* ---------- divisore ---------- */
-(()=>{ const sp=$('split'); let on=false;
-  sp.addEventListener('pointerdown', e=>{ on=true; sp.setPointerCapture(e.pointerId); });
-  sp.addEventListener('pointermove', e=>{ if(!on) return; const w=clamp(e.clientX,240,window.innerWidth-300); $('left').style.width=w+'px'; applyView(); });
-  sp.addEventListener('pointerup', ()=>{ on=false; store.set('tz-split',$('left').style.width); });
-  const w=store.get('tz-split'); if (w) $('left').style.width=w;
-})();
-
-/* ---------- mostra/nascondi il codice ----------
-   Il pulsante Codice nella barra e la freccia nell'intestazione del sorgente; lo stato resta in tz-code.
-   Con il codice nascosto il foglio prende tutta la larghezza: il ResizeObserver di #cv ricalcola la vista. */
-function setCode(v){
-  $('left').hidden = !v; $('split').hidden = !v;
-  const b = $('b-code'); b.classList.toggle('on', v); b.setAttribute('aria-pressed', String(v));
-  store.set('tz-code', v ? '' : '0');
-  if (typeof applyView === 'function') applyView();
-}
-$('b-code').onclick = () => setCode($('left').hidden);
-$('b-code-hide').onclick = () => { setCode(false); $('b-code').focus(); };
-setCode(store.get('tz-code') !== '0');
-
-/* ---------- telefono: il menu «…» ----------
-   Sotto i 760px alcuni comandi passano nel menu «…» della barra. Si spostano gli elementi stessi (stessi id e
-   ascoltatori) e tornano al loro posto, segnato da un commento, quando la finestra si allarga. */
-const PHONE = matchMedia('(max-width:760px)');
-(()=>{
-  const menu=$('more-m'), btn=$('b-more');
-  const ids=['b-open','b-data','b-ex','snapstep','b-theme'];
-  const home=new Map(ids.map(id=>{ const m=document.createComment(id); $(id).before(m); return [id,m]; }));
-  const close=()=>{ menu.hidden=true; btn.setAttribute('aria-expanded','false'); };
-  const cap=document.createElement('span'); cap.className='mcap'; cap.textContent='Passo della griglia';   /* didascalia del passo, solo nel menu */
-  const place=()=>{ for (const id of ids){ if (PHONE.matches){ if (id==='snapstep') menu.appendChild(cap); menu.appendChild($(id)); } else home.get(id).after($(id)); } if (!PHONE.matches){ cap.remove(); close(); } };
-  btn.onclick=()=>{ const open=menu.hidden; menu.hidden=!open; btn.setAttribute('aria-expanded', String(open)); if (open) menu.querySelector('button,select')?.focus(); };
-  menu.addEventListener('click', e=>{ if (e.target.closest('button')) close(); });
-  document.addEventListener('pointerdown', e=>{ if (!menu.hidden && !menu.contains(e.target) && !btn.contains(e.target)) close(); });
-  document.addEventListener('keydown', e=>{ if (e.key==='Escape' && !menu.hidden){ close(); btn.focus(); } });
-  PHONE.addEventListener('change', place); place();
-})();
-
-/* ---------- tema ---------- */
-$('b-theme').onclick=()=>{
-  const r=document.documentElement; const cur=r.getAttribute('data-theme');
-  const dark = cur ? cur==='dark' : matchMedia('(prefers-color-scheme: dark)').matches;
-  r.setAttribute('data-theme', dark?'light':'dark'); store.set('tz-theme', dark?'light':'dark');
-};
-{ const t=store.get('tz-theme'); if (t) document.documentElement.setAttribute('data-theme', t); }
+themeButton('tz-theme');
 
 /* ---------- autocompletamento ---------- */
 const AC_WORDS = ['draw','fill','filldraw','path','node','coordinate','foreach','begin{tikzpicture}','end{tikzpicture}','begin{scope}','end{scope}','begin{axis}','end{axis}','addplot','addplot+','addlegendentry','legend','shade','shadedraw','clip','matrix','definecolor','colorlet','tikzset','pgfplotsset','pgfmathsetmacro','usetikzlibrary','tikzstyle','closedcycle','small','footnotesize','textbf','frac','sqrt','alpha','beta','gamma','delta','theta','lambda','pi','sigma','omega','infty','cdot','times','int','sum','begin{semilogyaxis}','begin{loglogaxis}',

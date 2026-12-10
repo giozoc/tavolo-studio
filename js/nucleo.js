@@ -1,4 +1,4 @@
-/* ============ NUCLEO COMUNE degli editor del browser (MathTeX, TableTeX) ============
+/* ============ NUCLEO COMUNE degli editor del browser (TikZ, MathTeX, TableTeX) ============
    Le utilità che prima ogni editor teneva nel suo js/01-core.js, uguali o quasi: si carica per primo, prima degli
    script dell'editor, da ../../js/nucleo.js. Qui non c'è nulla di un editor in particolare: le chiavi di localStorage
    (con il prefisso dell'editor: tz-, tl-, tt-) e gli id dei pulsanti del menu del telefono li passa l'editor.
@@ -11,7 +11,9 @@ const store = { get(k){ try{ return localStorage.getItem(k); }catch(e){ return n
 
 /* ---------- messaggi brevi ---------- */
 let toastT=null;
-function toast(msg, ms=1700){ const t=$('toast'); t.textContent=msg; t.classList.add('on'); clearTimeout(toastT); toastT=setTimeout(()=>t.classList.remove('on'),ms); }
+/* quanto resta il messaggio, in ms: un editor può cambiarlo (toast.ms=1600 in TikZ) */
+function toast(msg, ms=toast.ms){ const t=$('toast'); t.textContent=msg; t.classList.add('on'); clearTimeout(toastT); toastT=setTimeout(()=>t.classList.remove('on'),ms); }
+toast.ms=1700;
 let hintT=null;
 function hint(msg, ms=2200){ const h=$('hint'); h.textContent=msg; h.classList.add('on'); clearTimeout(hintT); if(ms) hintT=setTimeout(()=>h.classList.remove('on'),ms); }
 async function copyText(t, okMsg='Copiato negli appunti'){

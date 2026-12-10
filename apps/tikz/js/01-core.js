@@ -3,7 +3,7 @@
 const PT = 1/28.4528;               // 1pt in cm
 const UNIT = {cm:1, mm:.1, pt:PT, bp:2.54/72, in:2.54, ex:4.3*PT, em:10*PT, pc:12*PT};
 const fmt = (v, d=3) => { let s = (+v).toFixed(d).replace(/\.?0+$/,''); if (s==='-0') s='0'; return s; };
-const clamp = (v,a,b)=>Math.max(a,Math.min(b,v));
+/* clamp è nel nucleo comune (../../js/nucleo.js), caricato prima */
 const D2R = Math.PI/180;
 
 /* ---------- colori xcolor ---------- */

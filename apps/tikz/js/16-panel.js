@@ -167,11 +167,7 @@ function wireProps(si, st, items){
   $('p-code').onclick=()=>{ setCode(true); ed.focus(); ed.setSelectionRange(st.start, st.end); revealStmt(); };
 }
 
-/* ---------- modale ---------- */
-function modal(title, html){ $('m-t').textContent=title; $('m-b').innerHTML=html; $('modal').hidden=false; }
-$('m-x').onclick=()=>$('modal').hidden=true;
-$('modal').addEventListener('click', e=>{ if (e.target.id==='modal') $('modal').hidden=true; });
-document.addEventListener('keydown', e=>{ if (e.key==='Escape' && !$('modal').hidden){ $('modal').hidden=true; e.stopImmediatePropagation(); } }, true);
+/* la modale (modal, closeModal) è nel nucleo comune: ../../js/nucleo.js */
 
 /* ---------- esportazione ---------- */
 function figureCode(){ const f=figs[Math.min(figIdx,figs.length-1)]; return f ? src.slice(f.s, f.e) : src; }
