@@ -74,6 +74,7 @@ tavolo-studio/
 ├── icons/                  # icona in SVG e PNG
 ├── css/studio.css
 ├── js/studio.js            # schede, tema comune, ponte tra gli editor
+├── js/nucleo.js            # utilità comuni agli editor del browser (toast, modale, tema, divisore, MathJax…)
 ├── apps/
 │   ├── tikz/               # Tavolo TikZ (con js/21-ponte.js e js/22-mathtex.js)
 │   ├── mathtex/            # Tavolo MathTeX (con js/11-ponte.js)

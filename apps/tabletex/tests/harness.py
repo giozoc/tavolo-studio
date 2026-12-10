@@ -31,9 +31,10 @@ async def open_app(p, width=1440, height=900, color_scheme='light', clean=True):
             return await route.fulfill(status=200, body='', content_type='text/css')
         else:
             return await route.continue_()
-        # dentro Tavolo Studio il vetro comune è in css/ della radice (../../css/glass.css), anche per MathTeX
-        if not f.is_file() and url.split('?')[0].endswith('/css/glass.css'):
-            f = ROOT.parent.parent / 'css' / 'glass.css'
+        # dentro Tavolo Studio i file comuni sono nella radice (../../css/glass.css, ../../js/nucleo.js), anche per MathTeX
+        if not f.is_file():
+            common = ROOT.parent.parent / url.split('://', 1)[1].split('/', 1)[1].split('?')[0].split('#')[0]
+            if common.is_file(): f = common
         if f.is_file():
             await route.fulfill(path=str(f), content_type=TYPES.get(f.suffix, 'application/octet-stream'), headers={'Access-Control-Allow-Origin': '*'})   # come jsDelivr: serve agli script con integrity e crossorigin
         else:

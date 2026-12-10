@@ -44,19 +44,23 @@ function pageScripts(html){
     .map(s => path.join(dir, s));
 }
 
-/* una voce della configurazione per ogni script di ogni pagina: i suoi globali sono i nomi degli altri script */
+/* una voce della configurazione per ogni script di ogni pagina: i suoi globali sono i nomi degli altri script.
+   Uno script condiviso (fuori da apps/<nome>/, come js/nucleo.js) vede solo gli altri script condivisi: non deve
+   usare i nomi di un editor, e con quelli di tutti gli editor insieme no-undef non troverebbe più nulla. */
 const PAGES = ['index.html', ...fs.readdirSync(path.join(ROOT, 'apps')).map(a => `apps/${a}/index.html`)]
   .map(p => path.join(ROOT, p)).filter(p => fs.existsSync(p));
-const pageEntries = [];
+const shared = f => !rel(f).startsWith('apps/');
+const globalsOf = new Map();   // script → i suoi globali, uniti tra le pagine che lo caricano
 for (const html of PAGES) {
   const files = pageScripts(html);
   const names = new Map(files.map(f => [f, topLevelNames(f)]));
   for (const f of files) {
-    const g = {};
-    for (const [other, list] of names) if (other !== f) for (const n of list) g[n] = 'writable';
-    pageEntries.push({ files: [rel(f)], languageOptions: { globals: g } });
+    const g = globalsOf.get(f) || {};
+    for (const [other, list] of names) if (other !== f && (!shared(f) || shared(other))) for (const n of list) g[n] = 'writable';
+    globalsOf.set(f, g);
   }
 }
+const pageEntries = [...globalsOf].map(([f, g]) => ({ files: [rel(f)], languageOptions: { globals: g } }));
 
 /* le librerie che arrivano dai CDN o da vendor/, prima degli script */
 const LIBS = {

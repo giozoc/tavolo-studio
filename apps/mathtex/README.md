@@ -153,7 +153,7 @@ apps/mathtex/
 ├── css/
 │   └── style.css           # stile e temi, ripresi da Tavolo TikZ
 ├── js/
-│   ├── 01-core.js          # utilità, modali, tema, divisore, rendering MathJax
+│   ├── 01-core.js          # chiavi tl-, codice nascosto, menu del telefono (le utilità comuni sono in ../../js/nucleo.js)
 │   ├── 02-latex.js         # token, delimitatori, macro, evidenziazione, controlli, modelli, caselle
 │   ├── 03-sync.js          # riscrittura minima del sorgente dalla formula
 │   ├── 04-editor.js        # editor del codice, cronologia, suggerimenti
