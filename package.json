@@ -3,7 +3,6 @@
   "private": true,
   "description": "Strumenti di sviluppo dello Studio: il controllo del codice con ESLint (npm run lint). L'app per PC ha il suo package.json in desktop/.",
   "license": "GPL-3.0",
-  "type": "module",
   "scripts": {
     "lint": "eslint ."
   },
