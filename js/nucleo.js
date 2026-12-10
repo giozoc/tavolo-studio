@@ -1,4 +1,4 @@
-/* ============ NUCLEO COMUNE degli editor del browser (TikZ, MathTeX, TableTeX) ============
+/* ============ NUCLEO COMUNE degli editor del browser (MathTeX, TableTeX) ============
    Le utilità che prima ogni editor teneva nel suo js/01-core.js, uguali o quasi: si carica per primo, prima degli
    script dell'editor, da ../../js/nucleo.js. Qui non c'è nulla di un editor in particolare: le chiavi di localStorage
    (con il prefisso dell'editor: tz-, tl-, tt-) e gli id dei pulsanti del menu del telefono li passa l'editor.

@@ -172,7 +172,7 @@ apps/tabletex/
 ├── css/
 │   └── style.css           # stile e temi, ripresi da Tavolo MathTeX, più la griglia
 ├── js/
-│   ├── 01-core.js          # utilità, modali, tema, divisore, resa MathJax (da Tavolo MathTeX)
+│   ├── 01-core.js          # chiavi tt-, codice nascosto, menu del telefono (le utilità comuni sono in ../../js/nucleo.js)
 │   ├── 02-scan.js          # ambienti, specifica delle colonne, righe, celle, regole, controlli
 │   ├── 03-model.js         # forma astratta, operazioni attese, disposizione delle celle unite, generazione
 │   ├── 04-ops.js           # riscrittura minima del sorgente, verifica e ripieghi
