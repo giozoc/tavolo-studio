@@ -1,6 +1,6 @@
-# Prove automatiche dello Studio e dei tre editor del browser in Chromium headless (l'EditorTeX si prova in desktop/).
-# Partono a ogni push e pull request; quelle con pdflatex, più lente, si avviano a mano
-# dalla scheda Actions («Run workflow»).
+# Prove automatiche dello Studio e dei tre editor del browser in Chromium headless, e dell'app per PC (desktop/,
+# con l'EditorTeX) su Linux e Windows. Partono a ogni push e pull request; quelle con pdflatex, più lente, si avviano
+# a mano dalla scheda Actions («Run workflow»).
 name: Prove
 
 on:
@@ -77,3 +77,51 @@ jobs:
         run: |
           cd apps/${{ matrix.editor }}/tests
           python test_pdflatex.py
+
+  # L'app per PC (Electron) su Linux e Windows: le prove di desktop/tests, una dopo l'altra, anche se una fallisce,
+  # e alla fine l'elenco di quelle fallite. Senza pdflatex le prove che lo usano si saltano da sole; con «Run workflow»
+  # e pdflatex scelto, su Linux si installa TeX Live e girano anche quelle.
+  desktop:
+    name: desktop ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    defaults:
+      run:
+        shell: bash
+        working-directory: desktop
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '26'
+          cache: npm
+          cache-dependency-path: desktop/package-lock.json
+      - run: npm ci
+      - name: Linux, Electron senza schermo
+        if: runner.os == 'Linux'
+        run: |
+          # Ubuntu 24.04 vieta i namespace senza privilegi che servono alla sandbox di Electron (sandbox: true in main.js)
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends xvfb
+      - name: TeX Live
+        if: runner.os == 'Linux' && github.event_name == 'workflow_dispatch' && inputs.pdflatex
+        run: |
+          sudo apt-get install -y --no-install-recommends texlive-latex-recommended texlive-latex-extra texlive-science texlive-pictures texlive-fonts-recommended texlive-lang-italian cm-super
+      - name: Esegui
+        run: |
+          run(){ if [ "$RUNNER_OS" = Linux ]; then xvfb-run -a "$@"; else "$@"; fi; }
+          bad=()
+          for t in tests/test_*.mjs; do
+            echo "::group::$t"
+            run node "$t" || bad+=("$t")
+            echo "::endgroup::"
+          done
+          if [ ${#bad[@]} -gt 0 ]; then
+            printf '::error::Prova fallita: %s\n' "${bad[@]}"
+            exit 1
+          fi
