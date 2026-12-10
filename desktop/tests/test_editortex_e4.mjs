@@ -88,6 +88,11 @@ try {
   const text = rel => f.evaluate(r => Editor.text(r), rel);
   const done = async app => { await win.evaluate(a => TavoloStudio.frames[a].contentWindow.document.getElementById('pt-done').click(), app); };
 
+  /* il lavoro salvato degli altri editor: i ponti non devono toccarlo (store.keep in js/nucleo.js) */
+  const SAVED = { 'tz-src': '\\begin{tikzpicture}\n  \\draw (0,0) circle (1);\n\\end{tikzpicture}\n', 'tl-src': 'x^2 + y^2 = r^2', 'tt-src': '\\begin{tabular}{l}\n  Lavoro salvato\n\\end{tabular}\n' };
+  await win.evaluate(s => { for (const [k, v] of Object.entries(s)) localStorage.setItem(k, v); localStorage.removeItem('tl-doc'); }, SAVED);
+  const saved = () => win.evaluate(keys => Object.fromEntries(keys.map(k => [k, localStorage.getItem(k)])), [...Object.keys(SAVED), 'tl-doc']);
+
   // --- l'oggetto sotto il cursore ---
   await caret(6, 25);
   check('E4: cursore in una formula: si accende l\'icona di MathTeX, solo quella', await until(async () => JSON.stringify(await lit()) === '["mathtex"]', 2000), await lit());
@@ -229,6 +234,8 @@ try {
   await sleep(500);
   check('E4: ignorati: altra origine, finestra sconosciuta, id sconosciuto', await text('lezione.tex') === s0);
   await done('tikz'); await until(async () => await sel('editortex') === 'true', 4000);
+  const kept = await saved();
+  check('E4: dopo tutti i ponti il lavoro salvato di TikZ, MathTeX e TableTeX è ancora quello di prima', JSON.stringify(kept) === JSON.stringify({ ...SAVED, 'tl-doc': null }), kept);
 
   // --- e nel PDF, dopo la compilazione ---
   const eng = await require('../compile.js').find();

@@ -20,7 +20,7 @@ function findTableItems(text){
 const Docs = (()=>{
   let D=null, thumbT=null, saveT=null;
   const docText = () => D.gaps.map((g,k)=> g + (k<D.items.length ? D.items[k] : '')).join('');
-  function persist(){ clearTimeout(saveT); saveT=setTimeout(()=>{ try { localStorage.setItem('tt-doc', D ? JSON.stringify({name:D.name, gaps:D.gaps, items:D.items, orig:D.orig, cur:D.cur}) : ''); } catch(e){} }, 300); }
+  function persist(){ clearTimeout(saveT); saveT=setTimeout(()=>{ store.set('tt-doc', D ? JSON.stringify({name:D.name, gaps:D.gaps, items:D.items, orig:D.orig, cur:D.cur}) : ''); }, 300); }
   function cut(text, ranges){
     const gaps=[], items=[]; let p=0;
     for (const [s,e] of ranges){ gaps.push(text.slice(p,s)); items.push(text.slice(s,e)); p=e; }

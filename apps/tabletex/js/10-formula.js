@@ -93,7 +93,7 @@ const Formula = (()=>{
     const c={...cur, tex:src.value};
     pending.set(id, c);
     const payload={id, tex:c.tex, origin:location.origin, where:`${View.colName(c.c)}${c.r+1}`};
-    const b64=btoa(unescape(encodeURIComponent(JSON.stringify(payload))));
+    const b64=Ponte.encode(payload);
     const url=MATHTEX().replace(/#.*$/,'')+'#tabletex='+b64;
     let inStudio=false; try { inStudio=studio(); } catch(_){}
     if (inStudio){

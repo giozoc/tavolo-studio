@@ -37,7 +37,7 @@
     pending.set(id, rec);
     const plain=text.replace(/\s+/g,' ').trim();
     const payload={id, tex, origin:location.origin, where:'nodo «'+(plain.length>28 ? plain.slice(0,27)+'…' : plain)+'»'};
-    const hash='#tikz='+btoa(unescape(encodeURIComponent(JSON.stringify(payload))));
+    const hash='#tikz='+Ponte.encode(payload);
     if (studio()){ window.parent.postMessage({type:'studio:open', app:'mathtex', hash}, location.origin); return; }
     const w=window.open(MATHTEX+hash, 'tavolo-mathtex');
     if (!w){ pending.delete(id); toast('Il browser ha bloccato la nuova finestra: consenti i popup per questo sito'); return; }

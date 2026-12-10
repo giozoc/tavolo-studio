@@ -7,7 +7,16 @@
 const $ = id => document.getElementById(id);
 const clamp = (v,a,b)=>Math.max(a,Math.min(b,v));
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' })[c]);
-const store = { get(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }, set(k,v){ try{ localStorage.setItem(k,v); }catch(e){} } };
+/* la memoria nel browser. store.keep(chiavi): quelle chiavi da qui in poi non si scrivono più, così il lavoro salvato
+   resta com'era (il ponte: l'oggetto arrivato da un altro editor non prende il posto del lavoro dell'editor) */
+const store = (()=>{
+  const kept = new Set();
+  return {
+    get(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } },
+    set(k,v){ if (kept.has(k)) return; try{ localStorage.setItem(k,v); }catch(e){} },
+    keep(...keys){ for (const k of keys) kept.add(k); },
+  };
+})();
 
 /* ---------- messaggi brevi ---------- */
 let toastT=null;

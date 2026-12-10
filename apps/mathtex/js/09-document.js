@@ -46,7 +46,7 @@ const Formulas = (()=>{
   let F = null, thumbT = null, saveT = null;
   const texOf = s => { const d=parseDoc(s); return (d.inner?s.slice(d.os,d.ce):s.slice(d.bs,d.be)).replace(/(^|[^\\])%[^\n]*/g,'$1').trim(); };
   const docText = () => F.gaps.map((g,k)=> g + (k<F.fs.length ? F.fs[k] : '')).join('');
-  function persist(){ clearTimeout(saveT); saveT=setTimeout(()=>{ try { localStorage.setItem('tl-doc', F ? JSON.stringify({name:F.name, gaps:F.gaps, fs:F.fs, orig:F.orig, cur:F.cur}) : ''); } catch(e){} }, 300); }
+  function persist(){ clearTimeout(saveT); saveT=setTimeout(()=>{ store.set('tl-doc', F ? JSON.stringify({name:F.name, gaps:F.gaps, fs:F.fs, orig:F.orig, cur:F.cur}) : ''); }, 300); }
 
   function cut(text, ranges){
     const gaps=[], fs=[]; let p=0;
