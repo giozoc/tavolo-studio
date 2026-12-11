@@ -12,6 +12,7 @@ const folder = require('./folder');
 const build = require('./build');
 const libs = require('./libs');
 const aggiorna = require('./aggiorna');
+const contenuti = require('./contenuti');
 
 const SCHEME = 'tavolo', HOST = 'app';
 const ORIGIN = `${SCHEME}://${HOST}`;
@@ -42,9 +43,21 @@ const WEB_PREFS = {
   spellcheck: false,
 };
 
+/* i contenuti in uso (contenuti.js): quelli inclusi nell'app o, se più nuovi, gli ultimi scaricati e firmati.
+   Gli scaricati valgono solo nell'app costruita (in sviluppo si vede la cartella del repository), o nelle prove con
+   TAVOLO_UPDATE_API. Cambiano solo ricaricando tutte le pagine (reloadContent), mai a metà */
+const downloads = () => app.isPackaged || !!process.env.TAVOLO_UPDATE_API;
+let shown = null;
+function pickContent(){
+  const bundled = content.root(app);
+  shown = downloads() ? contenuti.active({ userData: app.getPath('userData'), bundled, shell: app.getVersion() })
+    : { root: bundled, ...(contenuti.info(bundled) || { versione: '0.0.0', guscio: '0.0.0' }), da: 'inclusi' };
+  return shown;
+}
 function serve(){
-  const base = content.root(app);
+  pickContent();
   protocol.handle(SCHEME, req => {
+    const base = shown.root;
     const u = new URL(req.url);
     if (u.host !== HOST) return new Response('', { status: 404 });
     const file = content.resolve(base, u.pathname);
@@ -81,6 +94,14 @@ function guard(wc){
   wc.on('will-attach-webview', e => e.preventDefault());
 }
 
+/* il testo dell'EditorTeX di una finestra va sul disco (al massimo 5 s: una pagina bloccata non deve fermare tutto) */
+function flushEditor(win){
+  const f = !win.isDestroyed() && etxFrame(win.webContents.mainFrame);
+  if (!f) return Promise.resolve();
+  const save = f.executeJavaScript('typeof Editor !== "undefined" && Editor.flushAll ? Editor.flushAll().then(() => true) : false').catch(() => false);
+  return Promise.race([save, new Promise(r => setTimeout(r, 5000))]);
+}
+
 function createWindow({ restore = false } = {}){
   const win = new BrowserWindow({
     width: 1440, height: 900, minWidth: 900, minHeight: 600,
@@ -97,12 +118,10 @@ function createWindow({ restore = false } = {}){
   let flushed = false;
   win.on('close', e => {
     if (flushed) return;
-    const f = etxFrame(win.webContents.mainFrame);
-    if (!f) return;
+    if (!etxFrame(win.webContents.mainFrame)) return;
     e.preventDefault();
     flushed = true;
-    const save = f.executeJavaScript('typeof Editor !== "undefined" && Editor.flushAll ? Editor.flushAll().then(() => true) : false').catch(() => false);
-    Promise.race([save, new Promise(r => setTimeout(r, 5000))]).then(() => {
+    flushEditor(win).then(() => {
       if (win.isDestroyed()) return;
       if (quitting) app.quit(); else win.close();
     });
@@ -359,7 +378,7 @@ function bridge(){
   ipcMain.handle('tavolo:info', async e => {
     ours(e);
     const en = await engine();
-    return { version: app.getVersion(), platform: process.platform, engine: en ? { path: en.path, version: en.version, miktex: en.miktex } : null };
+    return { version: app.getVersion(), content: shown ? shown.versione : null, platform: process.platform, engine: en ? { path: en.path, version: en.version, miktex: en.miktex } : null };
   });
   const winOf = e => BrowserWindow.fromWebContents(e.sender);
   const wsOf = e => spaces.get(e.sender.id) || null;
@@ -506,15 +525,51 @@ function winUpdater(){
   });
   return updaterP;
 }
+/* i contenuti nuovi (contenuti.js): si scaricano senza chiedere (sono firmati), poi si chiede se ricaricare le pagine;
+   con «Più tardi» si usano dal prossimo avvio. pending: la versione già scaricata e non ancora mostrata */
+let pending = null;
+async function reloadContent(){
+  const wins = BrowserWindow.getAllWindows();
+  await Promise.all(wins.map(flushEditor));
+  pickContent();
+  pending = null;
+  contenuti.prune(app.getPath('userData'), [shown.versione]);
+  for (const w of wins) if (!w.isDestroyed()) w.webContents.reload();
+}
+async function contentUpdates(list, { manual, win }){
+  if (!downloads() || !list) return null;
+  const c = await contenuti.update({ userData: app.getPath('userData'), bundled: content.root(app), shell: app.getVersion(),
+    current: pending || shown.versione, fetch: (u, o) => net.fetch(u, o), list });
+  if (c.status === 'errore') console.error('contenuti:', c.error);
+  if (c.status !== 'nuovi') return c;
+  pending = c.versione;
+  const { response } = await ask(win, { type: 'info', title: 'Aggiornamenti',
+    message: `Ci sono pagine nuove di Tavolo Studio (contenuti ${c.versione}).`,
+    detail: 'Ricarica ora per usarle (il lavoro è salvato), oppure si useranno la prossima volta che apri l\'app.',
+    buttons: ['Più tardi', 'Ricarica ora'], defaultId: 1, cancelId: 0, noLink: true });
+  if (response === 1) await reloadContent();
+  return c;
+}
 async function updates({ manual = false } = {}){
   const win = BrowserWindow.getFocusedWindow() || BrowserWindow.getAllWindows()[0];
-  const r = await aggiorna.check({ current: app.getVersion(), fetch: (u, o) => net.fetch(u, o) });
+  const f = (u, o) => net.fetch(u, o);
+  /* una sola richiesta a GitHub per le due cose: il guscio (desktop-v*) e i contenuti (web-v*) */
+  let list = null, err = null;
+  try { list = await aggiorna.releases({ fetch: f }); } catch (e) { err = String(e && e.message || e); }
+  const c = await contentUpdates(list, { manual, win });
+  const r = list ? await aggiorna.check({ current: app.getVersion(), list }) : { status: 'errore', error: err };
   if (r.status === 'errore'){
     if (manual) await ask(win, { type: 'warning', title: 'Aggiornamenti', message: 'Non riesco a controllare se c\'è una versione nuova.', detail: r.error, buttons: ['Chiudi'], noLink: true });
     return r;
   }
   if (r.status === 'ultima'){
-    if (manual) await ask(win, { type: 'info', title: 'Aggiornamenti', message: `Tavolo Studio è aggiornato (versione ${r.current}).`, buttons: ['Chiudi'], noLink: true });
+    if (manual && !(c && c.status === 'nuovi')){
+      const note = !c ? '' : c.status === 'errore' ? `Le pagine nuove non si sono potute scaricare: ${c.error}`
+        : c.status === 'guscio' ? `Le pagine nuove (contenuti ${c.versione}) chiedono Tavolo Studio ${c.guscio} o più nuovo.` : '';
+      await ask(win, { type: note ? 'warning' : 'info', title: 'Aggiornamenti',
+        message: `Tavolo Studio è aggiornato (versione ${r.current}${shown ? `, contenuti ${pending || shown.versione}` : ''}).`,
+        detail: note, buttons: ['Chiudi'], noLink: true });
+    }
     return r;
   }
   if (announced.has(r.version) && !manual) return r;
@@ -597,6 +652,7 @@ app.whenReady().then(() => {
     cb(isOurs(details.requestingUrl || wc.getURL()) && ['clipboard-read', 'clipboard-sanitized-write', 'fullscreen'].includes(perm));
   });
   serve();
+  if (downloads()) contenuti.prune(app.getPath('userData'), [shown.versione]);
   bridge();
   engine();
   /* per le prove: i download (Esporta) vanno in una cartella, senza la finestra «Salva» */

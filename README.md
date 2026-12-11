@@ -123,6 +123,8 @@ L'app è gratuita e non ha una firma a pagamento (né l'account sviluppatore di 
 
 **Aggiornamenti.** All'avvio l'app guarda se c'è una versione nuova (e a mano da «Cerca aggiornamenti…», nel menu Tavolo Studio sul Mac e nel menu File su Windows). Su Windows la scarica da sola e chiede se riavviare; altrimenti si installa quando chiudi l'app. Sul Mac avvisa e porta alla pagina della versione: si scarica il `.dmg` nuovo e si trascina l'app in Applicazioni al posto di quella di prima. Il lavoro salvato e le impostazioni restano.
 
+Le pagine dell'app (gli editor, lo Studio) si aggiornano anche da sole, senza reinstallare: l'app scarica le nuove, controlla che siano firmate da Tavolo Studio e chiede se ricaricarle (con «Più tardi» compaiono alla prossima apertura). Su Mac e Windows allo stesso modo.
+
 **Dove sono i dati.** I documenti stanno nelle tue cartelle. Il lavoro dei tre editor e le impostazioni stanno in `~/Library/Application Support/Tavolo Studio` (Mac) e in `%APPDATA%\Tavolo Studio` (Windows): disinstallando l'app restano, si possono cancellare a mano.
 
 **Disinstallare.** Mac: trascina Tavolo Studio dalle Applicazioni nel Cestino. Windows: Impostazioni → App → App installate → Tavolo Studio → Disinstalla.
@@ -143,6 +145,23 @@ git push origin desktop-v0.1.2      # parte la costruzione; la Release esce dopo
 ```
 
 Con «Run workflow» (scheda Actions, «App per PC») si costruisce soltanto, senza pubblicare: gli installatori si scaricano dagli Artifacts. In locale: `cd desktop && npm run dist:mac` (`.dmg`) o `npm run dist:win` (`.exe`, anche dal Mac), in `desktop/dist/`; `node tests/test_pacchetto.mjs` prova l'app costruita.
+
+### Pubblicare le pagine nuove (senza una versione nuova dell'app)
+
+Le pagine (i file del sito: Studio ed editor) l'app installata le scarica da sola dalle Release `web-v<versione>`: un archivio `tavolo-web-<versione>.tar.gz` e `manifest.json`, firmato con una chiave ed25519 (`desktop/contenuti.js`). Li costruisce la GitHub Action `.github/workflows/contenuti.yml`. La versione delle pagine e quella minima dell'app che le sa mostrare stanno in `contenuti.json`, nella radice:
+
+```bash
+# in contenuti.json: "versione": "1.0.1" (e "guscio" più alto solo se le pagine usano qualcosa di nuovo dell'app)
+git add contenuti.json
+git commit -m "Pagine dell'app: versione 1.0.1"
+git push
+git tag web-v1.0.1                  # lo stesso numero di contenuti.json
+git push origin web-v1.0.1
+```
+
+La Release dei contenuti non diventa «latest», così il sito continua a portare all'ultima versione dell'app. Le app installate prendono le pagine nuove all'avvio, ogni 6 ore o con «Cerca aggiornamenti…»; un'app che ne include di più nuove (perché costruita dopo) usa le sue.
+
+**La chiave, una volta sola.** Dalla cartella `desktop`: `node pacchetto/chiavi.cjs <file fuori dal repository>` (per esempio `~/Documenti/tavolo-web.pem`, su Windows `%USERPROFILE%\Documents\tavolo-web.pem`). Scrive la chiave privata in quel file e la pubblica in `desktop/chiavi/contenuti.pub`, che va nel repository. Il testo della privata va nel segreto `TAVOLO_WEB_KEY` del repository su GitHub (Settings → Secrets and variables → Actions → New repository secret); poi il file si tiene in un posto sicuro o si cancella. Senza la chiave pubblica nell'app, l'app non scarica pagine; con un'altra chiave le rifiuta.
 
 ---
 

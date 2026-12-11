@@ -1,0 +1,49 @@
+# I contenuti dell'app per PC (PIANO-COMPILAZIONE.md, fase A3): le pagine del sito, in un archivio firmato che l'app
+# installata scarica da sola (desktop/contenuti.js), senza reinstallarla.
+# - Al tag web-v<versione> (la stessa di contenuti.json nella radice): crea tavolo-web-<versione>.tar.gz e manifest.json,
+#   firmato con la chiave privata del segreto TAVOLO_WEB_KEY (desktop/pacchetto/contenuti-web.cjs, che controlla anche
+#   che la firma si verifichi con desktop/chiavi/contenuti.pub), e li pubblica nella Release del tag.
+# - La Release non diventa «latest»: il tasto «Scarica la versione desktop» del sito (releases/latest) deve portare
+#   sempre all'ultima Release dell'app (desktop-v*).
+name: Contenuti dell'app
+
+on:
+  push:
+    tags: ['web-v*']
+
+permissions:
+  contents: read
+
+jobs:
+  pubblica:
+    name: Release dei contenuti
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '26'
+      - name: Archivio e manifest firmati
+        env:
+          TAVOLO_WEB_KEY: ${{ secrets.TAVOLO_WEB_KEY }}
+        run: node desktop/pacchetto/contenuti-web.cjs "$RUNNER_TEMP/web" "$GITHUB_REF_NAME"
+      - name: Pubblica la Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          v="${GITHUB_REF_NAME#web-v}"
+          g=$(node -p "require('./contenuti.json').guscio")
+          cat > note.md <<EOF
+          Le pagine di Tavolo Studio, versione $v, per l'app per PC (serve l'app $g o più nuova).
+
+          Non c'è niente da scaricare a mano: l'app installata le trova da sola (all'avvio, ogni 6 ore o con «Cerca aggiornamenti…»), controlla la firma e chiede se ricaricare le pagine. Per installare l'app vai all'ultima Release «app per PC».
+          EOF
+          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" "$RUNNER_TEMP"/web/* --clobber
+          else
+            gh release create "$GITHUB_REF_NAME" "$RUNNER_TEMP"/web/* --verify-tag --latest=false --title "Contenuti di Tavolo Studio $v" --notes-file note.md
+          fi

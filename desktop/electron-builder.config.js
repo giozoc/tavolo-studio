@@ -17,6 +17,8 @@ const content = require('./content');
    le licenze: nel pacchetto ci devono essere anche se tavolo:// non le serve */
 const CONTENT = [
   ...content.ENTRIES.map(e => /\.\w+$/.test(e) ? e : `${e}/**/*`),
+  /* la versione dei contenuti inclusi (contenuti.js): uno scaricato più nuovo prende il loro posto */
+  'contenuti.json',
   '!**/tests/**', '!**/docs/**', '!**/node_modules/**', '!**/.*', '!**/*.md',
 ];
 
@@ -29,6 +31,8 @@ module.exports = {
   files: [
     /* tutti i moduli del guscio (main.js e quelli che richiede): un modulo nuovo non può restare fuori */
     'package.json', '*.js', '!electron-builder.config.js',
+    /* la chiave pubblica dei contenuti (contenuti.js): senza, l'app non scarica pagine nuove */
+    'chiavi/contenuti.pub',
     '!node_modules/**/*.{map,ts,md,markdown}', '!node_modules/**/{test,tests,docs,examples,ts,tsconfig}/**',
     '!node_modules/mathjax/{tex-chtml,tex-chtml-nofont,tex-mml-chtml,tex-mml-chtml-nofont,tex-mml-svg,tex-mml-svg-nofont,tex-svg-nofont,mml-chtml,mml-chtml-nofont,mml-svg,mml-svg-nofont}.js',
     '!node_modules/@mathjax/mathjax-newcm-font/{cjs,mjs,chtml,tsconfig}/**', '!node_modules/@mathjax/mathjax-newcm-font/{chtml,tex-mml-chtml-mathjax-newcm,tex-mml-svg-mathjax-newcm}.js',

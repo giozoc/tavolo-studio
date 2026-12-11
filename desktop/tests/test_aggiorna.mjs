@@ -75,7 +75,7 @@ try {
 
   body = [rel(`desktop-v${VERSION}`)];
   await app.evaluate(({ Menu }) => Menu.getApplicationMenu().getMenuItemById('updates').click());
-  check('a mano, con l\'app aggiornata: lo dice', await until(async () => (await dialogs()).some(x => x.message === `Tavolo Studio è aggiornato (versione ${VERSION}).`)), await dialogs());
+  check('a mano, con l\'app aggiornata: lo dice', await until(async () => (await dialogs()).some(x => x.message.startsWith(`Tavolo Studio è aggiornato (versione ${VERSION}`))), await dialogs());
   code = 500;
   await app.evaluate(({ Menu }) => Menu.getApplicationMenu().getMenuItemById('updates').click());
   check('a mano, con GitHub che non va: lo dice, con il motivo', await until(async () => (await dialogs()).some(x => /Non riesco a controllare/.test(x.message) && /500/.test(x.detail))), await dialogs());

@@ -41,23 +41,28 @@ function pick(list){
   return best;
 }
 
-/* fetch: quello del guscio (net.fetch) o di Node; timeout in ms */
-async function check({ current, fetch: f = globalThis.fetch, timeout = 15000 } = {}){
-  const base = { current };
-  let list;
+/* le Release del repository (API di GitHub) → lista, oppure un errore con un messaggio chiaro. Anche per contenuti.js.
+   fetch: quello del guscio (net.fetch) o di Node; timeout in ms */
+async function releases({ fetch: f = globalThis.fetch, timeout = 15000 } = {}){
+  const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), timeout);
   try {
-    const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), timeout);
-    let r;
-    try { r = await f(API(), { headers: { accept: 'application/vnd.github+json' }, signal: ctl.signal }); }
-    finally { clearTimeout(t); }
+    const r = await f(API(), { headers: { accept: 'application/vnd.github+json' }, signal: ctl.signal });
     if (!r.ok) throw new Error(`GitHub risponde ${r.status}`);
-    list = await r.json();
+    return await r.json();
   } catch (e) {
-    return { ...base, status: 'errore', error: e && e.name === 'AbortError' ? 'GitHub non risponde' : String(e && e.message || e) };
+    throw new Error(e && e.name === 'AbortError' ? 'GitHub non risponde' : String(e && e.message || e));
+  } finally { clearTimeout(t); }
+}
+
+async function check({ current, fetch: f = globalThis.fetch, timeout = 15000, list = null } = {}){
+  const base = { current };
+  if (!list){
+    try { list = await releases({ fetch: f, timeout }); }
+    catch (e) { return { ...base, status: 'errore', error: e.message }; }
   }
   const best = pick(list);
   if (!best || compare(best.version, current) <= 0) return { ...base, status: 'ultima', ...(best || {}) };
   return { ...base, status: 'nuova', ...best, feed: FEED(best.tag) };
 }
 
-module.exports = { check, pick, compare, parse, REPO };
+module.exports = { check, releases, pick, compare, parse, REPO };
