@@ -61,7 +61,7 @@ try {
   check('A1: il frontend non vede Node, solo window.tavoloDesktop (info, folder, menu, prefs)', seen.require === 'undefined' && seen.process === 'undefined' && seen.keys.sort().join() === 'folder,info,menu,prefs', seen);
   check('E6: della cartella solo quello che usa l\'EditorTeX (niente open, write, closeFile)', ['open', 'write', 'closeFile'].every(k => !seen.folder.includes(k)) && ['read', 'save', 'build'].every(k => seen.folder.includes(k)), seen.folder);
   const info = await win.evaluate(() => window.tavoloDesktop.info());
-  check('A1: tavoloDesktop.info() dice la versione del guscio', info.version === '0.1.0' && info.engine === null, info);
+  check('A1: tavoloDesktop.info() dice la versione del guscio', info.version === createRequire(import.meta.url)('../package.json').version && info.engine === null, info);
 
   // --- file che si servono e file che no ---
   const st = await win.evaluate(async () => {

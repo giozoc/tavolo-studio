@@ -22,7 +22,7 @@ Il quarto, **Tavolo EditorTeX**, è l'editor LaTeX per il computer: la cartella 
 | **TikZ** | Figure TikZ e grafici pgfplots: disegni, sposti e ruoti gli elementi e il codice si aggiorna. Anche UML (tikz-uml), automi, diagrammi commutativi (tikz-cd), circuiti (circuitikz) e dati da CSV. | [apps/tikz](apps/tikz/README.md) |
 | **MathTeX** | Formule: scrivi il codice o modifichi la formula direttamente (MathLive), con simboli, strutture, macro personali e tutte le formule di un file `.tex`. | [apps/mathtex](apps/mathtex/README.md) |
 | **TableTeX** | Tabelle `tabular`, `tabularx`, `longtable` con `booktabs` e `siunitx`, modificate come in un foglio di calcolo; incolla da Excel e LibreOffice, tutte le tabelle di un file `.tex`. | [apps/tabletex](apps/tabletex/README.md) |
-| **EditorTeX** | Solo nell'app per PC: cartella del progetto, codice e PDF compilato con il LaTeX del computer; formule, tabelle e figure si modificano negli altri tre editor. Sul sito la scheda porta a «Scarica la versione desktop» (le [Releases](https://github.com/giozoc/tavolo-studio/releases); finché gli installatori non ci sono, si prova dal repository con `cd desktop && npm install && npm start`). | [apps/editortex](apps/editortex/README.md) |
+| **EditorTeX** | Solo nell'app per PC: cartella del progetto, codice e PDF compilato con il LaTeX del computer; formule, tabelle e figure si modificano negli altri tre editor. Sul sito la scheda porta a «Scarica la versione desktop» (l'[ultima versione](https://github.com/giozoc/tavolo-studio/releases/latest); vedi [Installazione](#installazione)). | [apps/editortex](apps/editortex/README.md) |
 
 Si passa da un editor all'altro con le schede in alto. Ciascun editor ha un indirizzo diretto: `#tikz`, `#mathtex`, `#tabletex` o `#editortex`. Lo Studio riapre l'ultimo editor usato.
 
@@ -94,6 +94,55 @@ tavolo-studio/
 ├── eslint.config.mjs       # controllo del codice (npm run lint)
 └── LICENSE
 ```
+
+---
+
+## Installazione
+
+L'app per PC (Tavolo EditorTeX e i tre editor del sito, anche senza rete) si scarica dall'**[ultima versione](https://github.com/giozoc/tavolo-studio/releases/latest)** su GitHub:
+
+| Computer | File |
+|---|---|
+| Mac con processore Apple (M1 e successivi) | `Tavolo-Studio-<versione>-mac-arm64.dmg` |
+| Windows 10 e 11 (64 bit) | `Tavolo-Studio-<versione>-windows-x64.exe` |
+
+L'app è gratuita e non ha una firma a pagamento (né l'account sviluppatore di Apple né un certificato per Windows): la prima volta il sistema chiede una conferma, poi non più.
+
+**Mac**
+
+1. Apri il `.dmg` e trascina **Tavolo Studio** nella cartella **Applicazioni**.
+2. Apri l'app. macOS dice che non può verificare che sia priva di malware: chiudi il messaggio.
+3. Impostazioni di Sistema → **Privacy e sicurezza**: in fondo c'è «Tavolo Studio è stato bloccato…» → **Apri comunque**, poi conferma con la password o Touch ID.
+
+**Windows**
+
+1. Apri l'`.exe`. Se compare «Windows ha protetto il PC», scegli **Ulteriori informazioni** → **Esegui comunque**.
+2. L'installazione è per il tuo utente: non servono i permessi di amministratore. Si può scegliere la cartella; ci sono il collegamento sul desktop e nel menu Start.
+
+**LaTeX.** Per compilare serve LaTeX installato: [MiKTeX](https://miktex.org/) su Windows, [MacTeX](https://www.tug.org/mactex/) o MiKTeX su Mac, oppure [TeX Live](https://www.tug.org/texlive/). L'app lo trova da sola (o con File → «Compilatore LaTeX…»). Con MiKTeX conviene scegliere in MiKTeX Console → Impostazioni «Installa sempre i pacchetti mancanti». Senza LaTeX TikZ, MathTeX e TableTeX funzionano lo stesso.
+
+**Aggiornamenti.** All'avvio l'app guarda se c'è una versione nuova (e a mano da «Cerca aggiornamenti…», nel menu Tavolo Studio sul Mac e nel menu File su Windows). Su Windows la scarica da sola e chiede se riavviare; altrimenti si installa quando chiudi l'app. Sul Mac avvisa e porta alla pagina della versione: si scarica il `.dmg` nuovo e si trascina l'app in Applicazioni al posto di quella di prima. Il lavoro salvato e le impostazioni restano.
+
+**Dove sono i dati.** I documenti stanno nelle tue cartelle. Il lavoro dei tre editor e le impostazioni stanno in `~/Library/Application Support/Tavolo Studio` (Mac) e in `%APPDATA%\Tavolo Studio` (Windows): disinstallando l'app restano, si possono cancellare a mano.
+
+**Disinstallare.** Mac: trascina Tavolo Studio dalle Applicazioni nel Cestino. Windows: Impostazioni → App → App installate → Tavolo Studio → Disinstalla.
+
+**Controllare i file scaricati** (facoltativo): accanto agli installatori c'è `SHA256SUMS.txt` con le loro impronte. Mac: `shasum -a 256 Tavolo-Studio-*.dmg`; Windows (prompt dei comandi): `certutil -hashfile Tavolo-Studio-<versione>-windows-x64.exe SHA256`.
+
+### Pubblicare una versione dell'app
+
+Gli installatori li costruisce la GitHub Action `.github/workflows/desktop.yml` (electron-builder, configurazione in `desktop/electron-builder.config.js`) e li mette nella Release, con `latest.yml` per l'aggiornamento di Windows. Dalla cartella principale:
+
+```bash
+cd desktop && npm version 0.1.2 --no-git-tag-version && cd ..   # la versione nuova, in desktop/
+git add desktop/package.json desktop/package-lock.json
+git commit -m "App per PC: versione 0.1.2"
+git push
+git tag desktop-v0.1.2              # lo stesso numero di desktop/package.json
+git push origin desktop-v0.1.2      # parte la costruzione; la Release esce dopo una decina di minuti
+```
+
+Con «Run workflow» (scheda Actions, «App per PC») si costruisce soltanto, senza pubblicare: gli installatori si scaricano dagli Artifacts. In locale: `cd desktop && npm run dist:mac` (`.dmg`) o `npm run dist:win` (`.exe`, anche dal Mac), in `desktop/dist/`; `node tests/test_pacchetto.mjs` prova l'app costruita.
 
 ---
 

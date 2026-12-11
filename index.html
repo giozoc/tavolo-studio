@@ -13,8 +13,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Schibsted+Grotesk:wght@400;500;600;700&family=Fraunces:ital,opsz,wght@1,9..144,600&display=swap">
-<link rel="stylesheet" href="css/glass.css?v=2026-12-10">
-<link rel="stylesheet" href="css/studio.css?v=2026-12-10">
+<link rel="stylesheet" href="css/glass.css?v=2026-12-11">
+<link rel="stylesheet" href="css/studio.css?v=2026-12-11">
 </head>
 <body>
 <header id="bar">
@@ -114,18 +114,17 @@
     <h2>Che cosa serve</h2>
     <p>Un Mac con processore Apple (M1 o successivi) oppure un PC con Windows, e LaTeX installato: <a href="https://www.tug.org/mactex/" target="_blank" rel="noopener">MacTeX</a>, <a href="https://miktex.org/" target="_blank" rel="noopener">MiKTeX</a> o <a href="https://www.tug.org/texlive/" target="_blank" rel="noopener">TeX Live</a>. I documenti restano sul computer.</p>
   </div>
-  <a class="etx-dl" id="etx-dl" href="https://github.com/giozoc/tavolo-studio/releases" target="_blank" rel="noopener"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M8 2v8.5M4.5 7L8 10.5 11.5 7M2.5 13.5h11"/></svg>Scarica la versione desktop</a>
-  <div class="etx-soon glass">
-    <p><b>In arrivo.</b> Gli installatori per Mac e Windows saranno sulla pagina delle versioni di GitHub. Intanto chi ha Node.js può provarla dal repository:</p>
-    <pre><code>git clone https://github.com/giozoc/tavolo-studio.git
-cd tavolo-studio/desktop
-npm install
-npm start</code></pre>
+  <a class="etx-dl" id="etx-dl" href="https://github.com/giozoc/tavolo-studio/releases/latest" target="_blank" rel="noopener"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M8 2v8.5M4.5 7L8 10.5 11.5 7M2.5 13.5h11"/></svg>Scarica la versione desktop</a>
+  <div class="etx-soon glass" id="etx-first">
+    <p><b>La prima volta.</b> L'app è gratuita e non ha una firma a pagamento: il sistema chiede una conferma, una volta sola.</p>
+    <p><b>Mac</b>: apri il <code>.dmg</code> e trascina Tavolo Studio in Applicazioni. Se all'avvio macOS dice che non può verificarla, vai in Impostazioni di Sistema → Privacy e sicurezza → «Apri comunque».</p>
+    <p><b>Windows</b>: se compare «Windows ha protetto il PC», scegli «Ulteriori informazioni» → «Esegui comunque».</p>
+    <p>Poi l'app si aggiorna da sola su Windows, e sul Mac avvisa quando c'è una versione nuova. <a href="https://github.com/giozoc/tavolo-studio#installazione" target="_blank" rel="noopener">Istruzioni complete</a></p>
   </div>
 </main>
 
 <div id="frames"></div>
 </div>
-<script src="js/studio.js?v=2026-12-10"></script>
+<script src="js/studio.js?v=2026-12-11"></script>
 </body>
 </html>

@@ -74,13 +74,16 @@ async def main():
         check('editortex: la scheda è selezionata e l\'indirizzo la ricorda', await pg.get_attribute('.tab[data-app="editortex"]', 'aria-selected')=='true' and pg.url.endswith('#editortex'), pg.url)
         check('editortex: sul sito apps/editortex/ non si carica', await pg.evaluate("!TavoloStudio.frames.editortex && !document.querySelector('iframe[data-app=editortex]')"))
         etx = await pg.inner_text('#etx')
+        check('editortex: la pagina c\'è una volta sola (niente sezioni o id ripetuti)', await pg.evaluate("document.querySelectorAll('main#etx, #etx-dl, #etx-first').length")==3)
         check('editortex: la pagina dice che cos\'è (cartella, codice, PDF; formule, tabelle e figure negli altri editor)',
               all(w in etx for w in ['Cartella · codice · PDF', 'MathTeX', 'TableTeX', 'TikZ']), etx[:300])
         check('editortex: e che cosa serve (Mac Apple o Windows, LaTeX installato)', all(w in etx for w in ['Apple', 'Windows', 'MiKTeX', 'MacTeX', 'TeX Live']), etx[:600])
         dl = await pg.evaluate("(a=>({text:a.textContent.trim(), href:a.href, target:a.target, rel:a.rel}))(document.getElementById('etx-dl'))")
-        check('editortex: «Scarica la versione desktop» porta alle Releases di GitHub, in una nuova finestra',
-              dl['text']=='Scarica la versione desktop' and dl['href']=='https://github.com/giozoc/tavolo-studio/releases' and dl['target']=='_blank' and 'noopener' in dl['rel'], dl)
-        check('editortex: finché gli installatori non ci sono dice «in arrivo» e come provarla dal repository', 'In arrivo' in etx and 'npm start' in etx)
+        check('editortex: «Scarica la versione desktop» porta all\'ultima Release di GitHub, in una nuova finestra',
+              dl['text']=='Scarica la versione desktop' and dl['href']=='https://github.com/giozoc/tavolo-studio/releases/latest' and dl['target']=='_blank' and 'noopener' in dl['rel'], dl)
+        check('editortex: come si apre la prima volta (Mac: «Apri comunque»; Windows: «Esegui comunque») e il link alle istruzioni',
+              all(w in etx for w in ['La prima volta', 'Apri comunque', 'Esegui comunque', 'Istruzioni complete']) and 'In arrivo' not in etx
+              and await pg.evaluate("document.querySelector('#etx-first a').href")=='https://github.com/giozoc/tavolo-studio#installazione', etx[-700:])
         check('editortex: il titolo della finestra', await pg.title()=='Tavolo EditorTeX · Tavolo Studio', await pg.title())
         await pg.click('.tab[data-app="tikz"]'); await pg.wait_for_timeout(100)
         check('editortex: tornando a un editor la pagina si nasconde', not await pg.is_visible('#etx') and await pg.is_visible('#frames'))

@@ -9,7 +9,7 @@
   const $ = id => document.getElementById(id);
   const store = { get(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }, set(k,v){ try{ localStorage.setItem(k,v); }catch(e){} } };
   /* versione dei file: cambia a ogni rilascio, così il browser non usa script vecchi dalla cache (vedi README) */
-  const V = '2026-12-10';
+  const V = '2026-12-11';
   const APPS = {
     tikz:     {name:'TikZ',     src:'apps/tikz/index.html?v='+V,     theme:'tz-theme'},
     mathtex:  {name:'MathTeX',  src:'apps/mathtex/index.html?v='+V,  theme:'tl-theme'},
