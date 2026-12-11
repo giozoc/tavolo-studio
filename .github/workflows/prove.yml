@@ -62,7 +62,13 @@ jobs:
           PROVA: ${{ matrix.prova }}
         run: |
           cd "$(dirname "$PROVA")"
-          python "$(basename "$PROVA")"
+          # le righe FAIL (o, se la prova si ferma prima, l'ultima riga) diventano annotazioni dell'esecuzione: si
+          # leggono anche senza aprire il log
+          python "$(basename "$PROVA")" 2>&1 | tee "$RUNNER_TEMP/prova.log"; s=${PIPESTATUS[0]}
+          if [ "$s" != 0 ]; then
+            { grep '^FAIL' "$RUNNER_TEMP/prova.log" || tail -n 1 "$RUNNER_TEMP/prova.log"; } | head -n 20 | sed 's/%/%25/g' | while IFS= read -r l; do echo "::error title=$PROVA::$l"; done
+          fi
+          exit "$s"
 
   pdflatex:
     name: pdflatex ${{ matrix.editor }}
@@ -129,11 +135,17 @@ jobs:
           sudo apt-get install -y --no-install-recommends texlive-latex-recommended texlive-latex-extra texlive-science texlive-pictures texlive-fonts-recommended texlive-lang-italian cm-super
       - name: Esegui
         run: |
+          set +e   # una prova che fallisce non ferma le altre (shell: bash parte con -e e pipefail)
           run(){ if [ "$RUNNER_OS" = Linux ]; then xvfb-run -a "$@"; else "$@"; fi; }
           bad=()
           for t in tests/test_*.mjs; do
             echo "::group::$t"
-            run node "$t" || bad+=("$t")
+            run node "$t" 2>&1 | tee "$RUNNER_TEMP/prova.log"
+            if [ "${PIPESTATUS[0]}" != 0 ]; then
+              bad+=("$t")
+              # le righe FAIL (o l'ultima riga) come annotazioni: si leggono anche senza aprire il log
+              { grep '^FAIL' "$RUNNER_TEMP/prova.log" || tail -n 1 "$RUNNER_TEMP/prova.log"; } | head -n 20 | sed 's/%/%25/g' | while IFS= read -r l; do echo "::error title=$t::$l"; done
+            fi
             echo "::endgroup::"
           done
           if [ ${#bad[@]} -gt 0 ]; then
