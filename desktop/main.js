@@ -11,6 +11,7 @@ const tex = require('./compile');
 const folder = require('./folder');
 const build = require('./build');
 const libs = require('./libs');
+const aggiorna = require('./aggiorna');
 
 const SCHEME = 'tavolo', HOST = 'app';
 const ORIGIN = `${SCHEME}://${HOST}`;
@@ -153,7 +154,8 @@ function menu(){
   const mac = process.platform === 'darwin';
   const tpl = [
     ...(mac ? [{ label: 'Tavolo Studio', submenu: [
-      { role: 'about', label: 'Informazioni su Tavolo Studio' }, { type: 'separator' },
+      { role: 'about', label: 'Informazioni su Tavolo Studio' },
+      { id: 'updates', label: 'Cerca aggiornamenti…', click: () => updates({ manual: true }) }, { type: 'separator' },
       { id: 'preferences', label: 'Preferenze…', accelerator: 'CmdOrCtrl+,', click: () => command('preferences') }, { type: 'separator' },
       { role: 'hide', label: 'Nascondi Tavolo Studio' }, { role: 'hideOthers', label: 'Nascondi altre' }, { role: 'unhide', label: 'Mostra tutte' },
       { type: 'separator' }, { role: 'quit', label: 'Esci da Tavolo Studio' }] }] : []),
@@ -176,6 +178,7 @@ function menu(){
       { id: 'export', label: 'Esporta…', click: () => command('export') },
       { type: 'separator' },
       { id: 'latex', label: 'Compilatore LaTeX…', click: () => latexDialog() },
+      ...(mac ? [] : [{ id: 'updates', label: 'Cerca aggiornamenti…', click: () => updates({ manual: true }) }]),
       ...(mac ? [] : [{ type: 'separator' }, { id: 'preferences', label: 'Preferenze…', accelerator: 'CmdOrCtrl+,', click: () => command('preferences') },
         { type: 'separator' }, { role: 'quit', label: 'Esci' }])] },
     /* niente Annulla e Ripeti qui: Ctrl+Z e Ctrl+Y restano agli editor, che hanno la loro cronologia */
@@ -470,6 +473,84 @@ function bridge(){
   ipcMain.handle('tavolo:prefs:set', (e, patch) => { ours(e); return setPrefs(patch); });
 }
 
+/* ---------- aggiornamento dell'app (PIANO-COMPILAZIONE.md, fase A4) ----------
+   All'avvio (dopo qualche secondo) e ogni 6 ore, solo nell'app costruita; a mano da «Cerca aggiornamenti…». La Release
+   la sceglie aggiorna.js (l'ultima desktop-v*). Windows: electron-updater scarica l'.exe nuovo da quella Release (con
+   l'impronta di latest.yml) e chiede se riavviare; altrimenti si installa all'uscita. macOS (o Windows senza latest.yml):
+   un avviso che porta alla pagina della Release, perché senza firma Apple l'app non si può sostituire da sola.
+   Ogni versione si annuncia una volta per avvio; senza rete il controllo automatico tace.
+   Per le prove: TAVOLO_UPDATE_API (aggiorna.js) attiva il controllo anche fuori dall'app costruita, TAVOLO_UPDATE_DELAY
+   è l'attesa iniziale in ms, TAVOLO_NOUPDATE lo spegne; TAVOLO_DIALOG_PICK=<n> risponde ai messaggi con il pulsante n
+   (e li ricorda in global.tavoloDialogs), TAVOLO_NOOPEN ricorda gli indirizzi in global.tavoloOpened senza aprirli. */
+async function ask(win, opts){
+  if (process.env.TAVOLO_DIALOG_PICK !== undefined){
+    (global.tavoloDialogs = global.tavoloDialogs || []).push({ message: opts.message, detail: opts.detail || '', buttons: opts.buttons });
+    return { response: +process.env.TAVOLO_DIALOG_PICK };
+  }
+  return win && !win.isDestroyed() ? dialog.showMessageBox(win, opts) : dialog.showMessageBox(opts);
+}
+function openWeb(url){
+  if (process.env.TAVOLO_NOOPEN){ (global.tavoloOpened = global.tavoloOpened || []).push(url); return; }
+  shell.openExternal(url);
+}
+const announced = new Set();
+let updaterP = null;   /* electron-updater si carica solo quando serve (Windows, versione nuova) */
+function winUpdater(){
+  if (!updaterP) updaterP = Promise.resolve().then(() => {
+    const { autoUpdater } = require('electron-updater');
+    autoUpdater.autoDownload = true;
+    autoUpdater.autoInstallOnAppQuit = true;   /* «Più tardi»: si installa uscendo dall'app */
+    autoUpdater.allowDowngrade = false;
+    autoUpdater.on('error', e => console.error('aggiornamento:', e && e.message || e));
+    return autoUpdater;
+  });
+  return updaterP;
+}
+async function updates({ manual = false } = {}){
+  const win = BrowserWindow.getFocusedWindow() || BrowserWindow.getAllWindows()[0];
+  const r = await aggiorna.check({ current: app.getVersion(), fetch: (u, o) => net.fetch(u, o) });
+  if (r.status === 'errore'){
+    if (manual) await ask(win, { type: 'warning', title: 'Aggiornamenti', message: 'Non riesco a controllare se c\'è una versione nuova.', detail: r.error, buttons: ['Chiudi'], noLink: true });
+    return r;
+  }
+  if (r.status === 'ultima'){
+    if (manual) await ask(win, { type: 'info', title: 'Aggiornamenti', message: `Tavolo Studio è aggiornato (versione ${r.current}).`, buttons: ['Chiudi'], noLink: true });
+    return r;
+  }
+  if (announced.has(r.version) && !manual) return r;
+  announced.add(r.version);
+  if (process.platform === 'win32' && r.win && app.isPackaged){
+    const up = await winUpdater();
+    up.setFeedURL(r.feed);
+    up.removeAllListeners('update-downloaded');
+    up.once('update-downloaded', async info => {
+      const w = BrowserWindow.getFocusedWindow() || BrowserWindow.getAllWindows()[0];
+      const { response } = await ask(w, { type: 'info', title: 'Aggiornamento pronto',
+        message: `Tavolo Studio ${info && info.version || r.version} è pronto.`,
+        detail: 'Riavvia ora per installarlo (il lavoro è salvato), oppure si installerà la prossima volta che chiudi l\'app.',
+        buttons: ['Più tardi', 'Riavvia ora'], defaultId: 1, cancelId: 0, noLink: true });
+      /* silenzioso (senza le pagine dell'installatore, come quando si installa all'uscita), poi l'app si riapre */
+      if (response === 1) setImmediate(() => up.quitAndInstall(true, true));
+    });
+    if (manual) ask(win, { type: 'info', title: 'Aggiornamenti', message: `C'è Tavolo Studio ${r.version}: lo scarico.`, detail: 'Ti avviso quando è pronto da installare.', buttons: ['OK'], noLink: true });
+    try { await up.checkForUpdates(); }
+    catch (e) { announced.delete(r.version); if (manual) ask(win, { type: 'warning', title: 'Aggiornamenti', message: 'Lo scaricamento non è riuscito.', detail: String(e && e.message || e), buttons: ['Chiudi'], noLink: true }); }
+    return r;
+  }
+  const { response } = await ask(win, { type: 'info', title: 'Aggiornamenti',
+    message: `C'è una versione nuova di Tavolo Studio: ${r.version} (hai la ${r.current}).`,
+    detail: process.platform === 'darwin' ? 'Scarica il .dmg dalla pagina della versione e trascina l\'app in Applicazioni, al posto di quella di adesso: il lavoro salvato e le impostazioni restano.' : 'Scarica l\'installatore dalla pagina della versione: il lavoro salvato e le impostazioni restano.',
+    buttons: ['Più tardi', 'Apri la pagina'], defaultId: 1, cancelId: 0, noLink: true });
+  if (response === 1) openWeb(r.url);
+  return r;
+}
+function scheduleUpdates(){
+  if (process.env.TAVOLO_NOUPDATE || !(app.isPackaged || process.env.TAVOLO_UPDATE_API)) return;
+  const delay = process.env.TAVOLO_UPDATE_DELAY ? +process.env.TAVOLO_UPDATE_DELAY : 10000;
+  setTimeout(() => updates().catch(() => {}), delay);
+  setInterval(() => updates().catch(() => {}), 6 * 3600 * 1000).unref();
+}
+
 /* ---------- «Compilatore LaTeX…»: che cosa c'è, scelta a mano, ricerca di nuovo ---------- */
 async function latexDialog(win = BrowserWindow.getFocusedWindow()){
   const en = await engine();
@@ -522,8 +603,9 @@ app.whenReady().then(() => {
   if (process.env.TAVOLO_DOWNLOADS) session.defaultSession.on('will-download', (e, item) => item.setSavePath(path.join(process.env.TAVOLO_DOWNLOADS, item.getFilename())));
   menu();
   createWindow({ restore: true });
+  scheduleUpdates();
   app.on('activate', () => { if (!BrowserWindow.getAllWindows().length) createWindow(); });
 });
 app.on('window-all-closed', () => { if (process.platform !== 'darwin') app.quit(); });
 
-module.exports = { command, ORIGIN, HOME, engine, latexDialog, openFolder, closeFolder, chooseFolder };
+module.exports = { command, ORIGIN, HOME, engine, latexDialog, openFolder, closeFolder, chooseFolder, updates };

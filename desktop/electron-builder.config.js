@@ -9,6 +9,7 @@
      licenza dell'app (resources/LICENSE.txt).
    - Firma: nessun account Apple né certificato. macOS: firma «ad hoc» gratuita (identity "-"), senza notarizzazione:
      la prima volta Privacy e sicurezza → «Apri comunque». Windows: nessuna firma, SmartScreen → «Esegui comunque».
+   - Aggiornamento del guscio (fase A4): su Windows electron-updater con latest.yml; su macOS un avviso (aggiorna.js).
    - Le icone sono in pacchetto/ (pacchetto/icone.cjs le rifà da icons/icon.svg). */
 const content = require('./content');
 
@@ -26,7 +27,8 @@ module.exports = {
   directories: { output: 'dist', buildResources: 'pacchetto' },
   /* i file dell'app: il guscio e le librerie (le dipendenze di package.json, che electron-builder aggiunge da solo) */
   files: [
-    'package.json', 'main.js', 'preload.js', 'content.js', 'compile.js', 'build.js', 'folder.js', 'libs.js',
+    /* tutti i moduli del guscio (main.js e quelli che richiede): un modulo nuovo non può restare fuori */
+    'package.json', '*.js', '!electron-builder.config.js',
     '!node_modules/**/*.{map,ts,md,markdown}', '!node_modules/**/{test,tests,docs,examples,ts,tsconfig}/**',
     '!node_modules/mathjax/{tex-chtml,tex-chtml-nofont,tex-mml-chtml,tex-mml-chtml-nofont,tex-mml-svg,tex-mml-svg-nofont,tex-svg-nofont,mml-chtml,mml-chtml-nofont,mml-svg,mml-svg-nofont}.js',
     '!node_modules/@mathjax/mathjax-newcm-font/{cjs,mjs,chtml,tsconfig}/**', '!node_modules/@mathjax/mathjax-newcm-font/{chtml,tex-mml-chtml-mathjax-newcm,tex-mml-svg-mathjax-newcm}.js',
@@ -74,6 +76,8 @@ module.exports = {
     deleteAppDataOnUninstall: false,          /* il lavoro salvato e le impostazioni restano */
   },
 
-  /* la pubblicazione nella Release la fa la GitHub Action (fase A4), non questo comando */
-  publish: null,
+  /* la pubblicazione nella Release la fa la GitHub Action (fase A4), non questo comando (--publish never in package.json).
+     Il provider serve a scrivere latest.yml (la versione e l'impronta SHA-512 dell'.exe, che electron-updater controlla)
+     e resources/app-update.yml; la Release da cui aggiornare la sceglie l'app (aggiorna.js: l'ultima desktop-v*) */
+  publish: { provider: 'github', owner: 'giozoc', repo: 'tavolo-studio', releaseType: 'release' },
 };

@@ -2,7 +2,8 @@
 # costruiti con electron-builder (desktop/electron-builder.config.js) sulle macchine di GitHub, provati avviando l'app
 # costruita (desktop/tests/test_pacchetto.mjs) e pubblicati nella Release.
 # - Al tag desktop-v<versione> (es. desktop-v0.1.0, la stessa versione di desktop/package.json): costruisce, prova e
-#   pubblica la Release con i due installatori e le loro impronte SHA-256.
+#   pubblica la Release con i due installatori e le loro impronte SHA-256, più latest.yml e la blockmap dell'.exe, da
+#   cui l'app per Windows si aggiorna da sola (desktop/aggiorna.js; il Mac avvisa e porta alla Release).
 # - Con «Run workflow» dalla scheda Actions: costruisce e prova soltanto; gli installatori si scaricano dagli
 #   «Artifacts» dell'esecuzione, senza Release.
 # Nessuna firma a pagamento: su macOS la firma «ad hoc» gratuita, su Windows nessuna (vedi il README, «Installazione»).
@@ -27,10 +28,14 @@ jobs:
         include:
           - os: macos-latest      # Apple Silicon
             dist: dist:mac
-            file: Tavolo-Studio-*-mac-arm64.dmg
+            file: desktop/dist/Tavolo-Studio-*-mac-arm64.dmg
           - os: windows-latest
             dist: dist:win
-            file: Tavolo-Studio-*-windows-x64.exe
+            # latest.yml (versione e impronta SHA-512) e la blockmap servono all'aggiornamento automatico (desktop/aggiorna.js)
+            file: |
+              desktop/dist/Tavolo-Studio-*-windows-x64.exe
+              desktop/dist/Tavolo-Studio-*-windows-x64.exe.blockmap
+              desktop/dist/latest.yml
     defaults:
       run:
         shell: bash
@@ -66,7 +71,7 @@ jobs:
       - uses: actions/upload-artifact@v7
         with:
           name: installatore-${{ runner.os }}
-          path: desktop/dist/${{ matrix.file }}
+          path: ${{ matrix.file }}
           if-no-files-found: error
           retention-days: 14
 
@@ -86,7 +91,7 @@ jobs:
           merge-multiple: true
       - name: Impronte SHA-256
         working-directory: dist
-        run: sha256sum Tavolo-Studio-* > SHA256SUMS.txt && cat SHA256SUMS.txt
+        run: sha256sum Tavolo-Studio-*.dmg Tavolo-Studio-*.exe > SHA256SUMS.txt && cat SHA256SUMS.txt
       - name: Pubblica la Release
         env:
           GH_TOKEN: ${{ github.token }}
