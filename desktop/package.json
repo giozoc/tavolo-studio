@@ -1,7 +1,7 @@
 {
   "name": "tavolo-studio-desktop",
   "productName": "Tavolo Studio",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "Tavolo Studio come app per PC: gli stessi editor del sito, con la compilazione vera del LaTeX installato.",
   "author": "giozoc",
   "homepage": "https://github.com/giozoc/tavolo-studio",
