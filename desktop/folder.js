@@ -139,9 +139,18 @@ async function rename(dir, from, to){
   return { ok: true, rel: to };
 }
 
-/* il nome del lavoro per LaTeX: il nome del file se è semplice, altrimenti «documento» */
+/* il nome del lavoro per LaTeX: il nome del file se è semplice. Con spazi, accenti o altri caratteri (che pdflatex
+   e xelatex non trattano allo stesso modo in -jobname) un nome solo suo: le lettere senza accenti, i trattini bassi e
+   un'impronta del nome vero («Tesi finale.tex» → Tesi_finale-3fa2c1). Sempre lo stesso per lo stesso file (i file di
+   servizio servono la volta dopo) e mai quello di un altro documento della cartella: prima era «documento» per tutti,
+   e compilando «Tesi finale.tex» si cancellava il documento.pdf di un documento.tex accanto */
 const stemOf = rel => path.posix.basename(rel).replace(/\.(tex|ltx)$/i, '');
-const jobName = rel => { const s = stemOf(rel); return /^[\w.-]{1,80}$/.test(s) ? s : 'documento'; };
+const jobName = rel => {
+  const s = stemOf(rel);
+  if (/^[\w.-]{1,80}$/.test(s)) return s;
+  const ascii = s.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^\w.-]+/g, '_').replace(/^[_.]+|_+$/g, '').slice(0, 60);
+  return (ascii || 'documento') + '-' + crypto.createHash('sha1').update(s).digest('hex').slice(0, 6);
+};
 
 /* il documento si compila nella cartella del suo .tex: lì restano i file di servizio e il PDF */
 function docDir(dir, rel){

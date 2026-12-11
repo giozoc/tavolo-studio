@@ -84,7 +84,13 @@ try {
   const b2 = folder.buildDir(dir, 'cap/uno.tex', 'documento');
   check('A2+: ogni .tex ha la sua cartella di lavoro; il PDF va accanto al .tex', b2.root !== b.root && path.basename(b2.dir) === 'documento' && b2.texDir === path.join(real, 'cap') && b2.pdf === path.join(real, 'cap', 'uno.pdf'), b2);
   check('A2+: lo stesso .tex ha sempre la stessa cartella di lavoro (i file di servizio servono la volta dopo)', folder.buildDir(dir, 'cap/uno.tex', 'documento').dir === b2.dir);
-  check('A2+: nome del lavoro: quello del file, se semplice', folder.jobName('lezione.tex') === 'lezione' && folder.jobName('cap/la mia lezione.tex') === 'documento' && folder.jobName('main.tex') === 'main');
+  check('A2+: nome del lavoro: quello del file, se semplice', folder.jobName('lezione.tex') === 'lezione' && folder.jobName('main.tex') === 'main');
+  {
+    const a = folder.jobName('cap/la mia lezione.tex'), b = folder.jobName('Relazione è.tex'), c = folder.jobName('论文.tex');
+    check('A2+: nome del lavoro con spazi o accenti: solo suo, stabile, mai «documento» per tutti',
+      /^la_mia_lezione-[0-9a-f]{6}$/.test(a) && /^Relazione_e-[0-9a-f]{6}$/.test(b) && /^documento-[0-9a-f]{6}$/.test(c)
+      && a === folder.jobName('altra/la mia lezione.tex') && folder.jobName('Tesi finale.tex') !== folder.jobName('Tesi  finale.tex'), [a, b, c]);
+  }
   const dd = folder.docDir(dir, 'cap/uno.tex');
   check('E2: il documento si compila nella cartella del suo .tex (lì i file di servizio e il PDF)', dd.dir === path.join(real, 'cap') && dd.texDir === dd.dir && dd.pdf === path.join(real, 'cap', 'uno.pdf'), dd);
   check('A2+: removeBuild toglie la cartella di lavoro, e solo dentro quella di Tavolo', folder.removeBuild(b2.root) && !existsSync(b2.root) && !folder.removeBuild(real) && existsSync(real));

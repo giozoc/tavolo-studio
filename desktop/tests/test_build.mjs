@@ -209,6 +209,18 @@ Vedi la sezione~\ref{s:due} e il libro~\cite{knuth}.
     check('vera: pacchetto che manca → il consiglio (MiKTeX Console o tlmgr)', !r.ok && /pacchettochenonesiste\.sty/.test(r.hint || '') && /MiKTeX|tlmgr/.test(r.hint), { hint: r.hint, error: r.error });
     check('vera: senza un PDF di prima, una compilazione non riuscita non lascia un PDF a metà', !existsSync(path.join(L, 'manca.pdf')) && !existsSync(path.join(L, 'infinito.pdf')));
 
+    /* un .tex con spazi nel nome accanto a un documento.tex: prima si compilava come «documento» e si cancellava il
+       documento.pdf dell'altro, sovrascrivendone .aux e .log */
+    const N = path.join(tmp, 'nomi'); mkdirSync(N);
+    writeFileSync(path.join(N, 'documento.tex'), '\\documentclass{article}\\begin{document}Io sono documento.tex\\end{document}\n');
+    r = await build.compileDocument({ ...folder.docDir(N, 'documento.tex'), main: 'documento.tex', job: folder.jobName('documento.tex'), engine: eng, engineName: 'pdflatex', timeout: 60000 });
+    const docPdf = readFileSync(path.join(N, 'documento.pdf')), docAux = readFileSync(path.join(N, 'documento.aux'));
+    writeFileSync(path.join(N, 'Tesi finale.tex'), '\\documentclass{article}\\begin{document}Tesi finale\\end{document}\n');
+    r = await build.compileDocument({ ...folder.docDir(N, 'Tesi finale.tex'), main: 'Tesi finale.tex', job: folder.jobName('Tesi finale.tex'), engine: eng, engineName: 'pdflatex', timeout: 60000 });
+    check('vera: un nome con spazi si compila, e il PDF va accanto al .tex con il suo nome', r.ok && r.saved === 'Tesi finale.pdf' && existsSync(path.join(N, 'Tesi finale.pdf')), { error: r.error, files: readdirSync(N) });
+    check('vera: il documento.pdf e il documento.aux di un altro documento.tex restano com\'erano',
+      existsSync(path.join(N, 'documento.pdf')) && readFileSync(path.join(N, 'documento.pdf')).equals(docPdf) && readFileSync(path.join(N, 'documento.aux')).equals(docAux), readdirSync(N));
+
     /* XeLaTeX, se c'è accanto a pdflatex */
     const xe = build.findTool('xelatex', eng);
     if (xe){
