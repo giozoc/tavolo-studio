@@ -10,6 +10,7 @@ const content = require('./content');
 const tex = require('./compile');
 const folder = require('./folder');
 const build = require('./build');
+const libs = require('./libs');
 
 const SCHEME = 'tavolo', HOST = 'app';
 const ORIGIN = `${SCHEME}://${HOST}`;
@@ -41,6 +42,19 @@ function serve(){
     const file = content.resolve(base, u.pathname);
     if (!file) return new Response('Non trovato', { status: 404, headers: { 'content-type': 'text/plain; charset=utf-8' } });
     return net.fetch(pathToFileURL(file).toString());
+  });
+  /* MathJax, MathLive e i caratteri: dai pacchetti dell'app invece che dai CDN (libs.js), così gli editor funzionano
+     anche senza rete; il resto va in rete come prima. Gli script del CDN hanno integrity e crossorigin: le risposte
+     dicono che ogni origine può leggerle, come jsDelivr. Per le prove: TAVOLO_OFFLINE=1 fa come se la rete non ci fosse */
+  protocol.handle('https', async req => {
+    const hit = libs.lookup(req.url);
+    if (hit){
+      const headers = { 'content-type': hit.type, 'access-control-allow-origin': '*', 'cache-control': 'max-age=31536000, immutable' };
+      try { return new Response(hit.body != null ? hit.body : await fs.promises.readFile(hit.file), { status: 200, headers }); }
+      catch (e) { return new Response('', { status: 404 }); }
+    }
+    if (process.env.TAVOLO_OFFLINE) return new Response('', { status: 503 });
+    return net.fetch(req, { bypassCustomProtocolHandlers: true });
   });
 }
 

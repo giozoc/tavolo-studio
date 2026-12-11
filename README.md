@@ -81,7 +81,8 @@ tavolo-studio/
 │   ├── mathtex/            # Tavolo MathTeX (con js/11-ponte.js)
 │   ├── tabletex/           # Tavolo TableTeX (con js/14-ponte.js)
 │   └── editortex/          # Tavolo EditorTeX, solo nell'app per PC (con Monaco e pdf.js in vendor/)
-├── desktop/                # l'app per PC (Electron): guscio, compilazione, cartella di lavoro
+├── desktop/                # l'app per PC (Electron): guscio, compilazione, cartella di lavoro; libs.js serve MathJax,
+│                           #   MathLive e i caratteri dai pacchetti npm dell'app, così funziona anche senza rete
 ├── tests/
 │   ├── avvio.py            # il browser delle prove, comune allo Studio e ai tre editor (file serviti, CDN da LOCAL_LIBS)
 │   ├── harness.py          # avvio dello Studio in Chromium headless
