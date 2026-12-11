@@ -19,6 +19,13 @@ const HOME = `${ORIGIN}/index.html`;
 /* per le prove: una cartella dei dati a parte (così si controlla che il lavoro resti tra un avvio e l'altro) */
 if (process.env.TAVOLO_USERDATA) app.setPath('userData', path.resolve(process.env.TAVOLO_USERDATA));
 
+/* una sola app per cartella dei dati: aprendo Tavolo una seconda volta (Windows lo permette) il secondo processo
+   avrebbe il localStorage bloccato dal primo (il lavoro degli editor non si salverebbe) e scriverebbe anche lui
+   impostazioni.json. Il secondo si chiude e porta in primo piano la finestra del primo. Dopo setPath: il blocco vale
+   per la cartella dei dati, così le prove con cartelle diverse girano insieme */
+const primary = app.requestSingleInstanceLock();
+if (!primary) app.quit();
+
 /* tavolo:// come un sito vero: origine propria, sicura, con fetch, CORS e localStorage */
 protocol.registerSchemesAsPrivileged([{ scheme: SCHEME, privileges: { standard: true, secure: true, supportFetchAPI: true, corsEnabled: true, stream: true } }]);
 
@@ -466,7 +473,16 @@ async function latexDialog(win = BrowserWindow.getFocusedWindow()){
 
 app.setName('Tavolo Studio');
 app.on('web-contents-created', (e, wc) => guard(wc));
+/* il secondo avvio: la finestra che c'è torna davanti (anche se ridotta a icona); senza finestre (macOS) se ne apre una */
+app.on('second-instance', () => {
+  if (!app.isReady()) return;
+  const w = BrowserWindow.getAllWindows()[0];
+  if (!w){ createWindow(); return; }
+  if (w.isMinimized()) w.restore();
+  w.show(); w.focus();
+});
 app.whenReady().then(() => {
+  if (!primary) return;
   /* i permessi del browser: solo appunti e schermo intero, solo per le nostre pagine */
   session.defaultSession.setPermissionRequestHandler((wc, perm, cb, details) => {
     cb(isOurs(details.requestingUrl || wc.getURL()) && ['clipboard-read', 'clipboard-sanitized-write', 'fullscreen'].includes(perm));

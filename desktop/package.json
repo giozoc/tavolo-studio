@@ -8,7 +8,7 @@
   "main": "main.js",
   "scripts": {
     "start": "electron .",
-    "test": "node tests/test_compile.mjs && node tests/test_libs.mjs && node tests/test_build.mjs && node tests/test_index.mjs && node tests/test_folder.mjs && node tests/test_guscio.mjs && node tests/test_editortex.mjs && node tests/test_editortex_e2.mjs && node tests/test_editortex_e4.mjs && node tests/test_editortex_e5.mjs && node tests/test_editortex_menu.mjs && node tests/test_editortex_cerca.mjs && node tests/test_synctex.mjs"
+    "test": "node tests/test_compile.mjs && node tests/test_libs.mjs && node tests/test_build.mjs && node tests/test_index.mjs && node tests/test_folder.mjs && node tests/test_guscio.mjs && node tests/test_istanza.mjs && node tests/test_editortex.mjs && node tests/test_editortex_e2.mjs && node tests/test_editortex_e4.mjs && node tests/test_editortex_e5.mjs && node tests/test_editortex_menu.mjs && node tests/test_editortex_cerca.mjs && node tests/test_synctex.mjs"
   },
   "devDependencies": {
     "electron": "45.6.1",
