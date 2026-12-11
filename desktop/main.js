@@ -89,6 +89,23 @@ function createWindow({ restore = false } = {}){
     webPreferences: WEB_PREFS,
   });
   win.once('ready-to-show', () => win.show());
+  /* chiudendo (anche con Esci da Tavolo Studio) il testo dell'EditorTeX va prima sul disco: si salva da solo 0,7 s dopo
+     l'ultima battitura, e il salvataggio di beforeunload è asincrono, con la finestra che intanto se ne va (e la sua
+     cartella di lavoro con lei). Si ferma la chiusura, si aspetta Editor.flushAll() (al massimo 5 s: una pagina bloccata
+     non deve tenere aperta la finestra) e si chiude di nuovo; se si stava uscendo dall'app, si riprende l'uscita */
+  let flushed = false;
+  win.on('close', e => {
+    if (flushed) return;
+    const f = etxFrame(win.webContents.mainFrame);
+    if (!f) return;
+    e.preventDefault();
+    flushed = true;
+    const save = f.executeJavaScript('typeof Editor !== "undefined" && Editor.flushAll ? Editor.flushAll().then(() => true) : false').catch(() => false);
+    Promise.race([save, new Promise(r => setTimeout(r, 5000))]).then(() => {
+      if (win.isDestroyed()) return;
+      if (quitting) app.quit(); else win.close();
+    });
+  });
   /* con una cartella aperta il titolo della finestra è il suo nome (come in Visual Studio Code), non quello della scheda */
   win.on('page-title-updated', e => { if (spaces.has(win.webContents.id)) e.preventDefault(); });
   /* la prima finestra riapre l'ultima cartella, come Visual Studio Code (i file aperti li ricorda l'EditorTeX) */
@@ -269,6 +286,14 @@ function remember(dir){
 }
 async function openFolder(win, dir){
   if (!win) return null;
+  /* la stessa cartella di nuovo (Apri cartella…, Apri recenti, quella riaperta all'avvio): resta com'è. Rifarla da capo
+     dimenticherebbe i file che l'EditorTeX ha letto (ws.texts), e i loro salvataggi verrebbero rifiutati */
+  const cur = spaces.get(win.webContents.id);
+  if (cur && path.resolve(cur.dir) === path.resolve(dir)){
+    remember(dir);
+    send(win, { type: 'state', state: stateOf(cur) });
+    return stateOf(cur);
+  }
   closeFolder(win, { silent: true });
   const wcid = win.webContents.id;
   const l = folder.list(dir);
@@ -473,6 +498,9 @@ async function latexDialog(win = BrowserWindow.getFocusedWindow()){
 
 app.setName('Tavolo Studio');
 app.on('web-contents-created', (e, wc) => guard(wc));
+/* Esci: le finestre fermano la chiusura per salvare (createWindow), poi l'uscita riprende */
+let quitting = false;
+app.on('before-quit', () => { quitting = true; });
 /* il secondo avvio: la finestra che c'è torna davanti (anche se ridotta a icona); senza finestre (macOS) se ne apre una */
 app.on('second-instance', () => {
   if (!app.isReady()) return;
