@@ -138,6 +138,7 @@ L'app è divisa in due:
 - [ ] Se una versione dei contenuti chiede un guscio più nuovo, l'app avvisa «c'è una nuova versione dell'app» e apre la pagina delle Releases.
 
 ### Fase A4 — Costruzione e pubblicazione
+- [x] *Prima parte, in locale*: `desktop/electron-builder.config.js` (i contenuti del sito in `resources/content` con la lista di `content.js`; nell'`app.asar` il guscio e solo i file di MathJax, MathLive e dei caratteri che `libs.js` serve), icone in `desktop/pacchetto/` (rifatte da `icons/icon.svg` con `pacchetto/icone.cjs`), `npm run dist:mac` → `.dmg` arm64 con firma ad hoc, `npm run dist:win` → `.exe` NSIS per l'utente (si costruisce anche dal Mac). Prova `tests/test_pacchetto.mjs` sull'app costruita, senza rete.
 - [ ] `.github/workflows/desktop.yml`: al tag `desktop-v*`, su macchine GitHub macOS e Windows, `electron-builder` produce `.dmg` (decisione 4: universale Intel + Apple Silicon, oppure solo Apple Silicon) e `.exe` (NSIS), con la sola firma «ad hoc» gratuita su macOS, e li pubblica nella Release.
 - [ ] Windows: aggiornamento automatico del guscio con `electron-updater` (funziona anche senza firma). macOS: senza firma Apple l'aggiornamento automatico del guscio non è affidabile → avviso e download manuale (raro).
 - [ ] Pagina «Installazione» nel README: Mac (Privacy e sicurezza → «Apri comunque», una volta), Windows (SmartScreen → «Esegui comunque», una volta), dove scaricare MiKTeX o MacTeX.
