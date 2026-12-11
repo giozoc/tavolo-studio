@@ -1,0 +1,116 @@
+# Gli installatori dell'app per PC (PIANO-COMPILAZIONE.md, fase A4): .dmg per Mac Apple Silicon ed .exe per Windows,
+# costruiti con electron-builder (desktop/electron-builder.config.js) sulle macchine di GitHub, provati avviando l'app
+# costruita (desktop/tests/test_pacchetto.mjs) e pubblicati nella Release.
+# - Al tag desktop-v<versione> (es. desktop-v0.1.0, la stessa versione di desktop/package.json): costruisce, prova e
+#   pubblica la Release con i due installatori e le loro impronte SHA-256.
+# - Con «Run workflow» dalla scheda Actions: costruisce e prova soltanto; gli installatori si scaricano dagli
+#   «Artifacts» dell'esecuzione, senza Release.
+# Nessuna firma a pagamento: su macOS la firma «ad hoc» gratuita, su Windows nessuna (vedi il README, «Installazione»).
+name: App per PC
+
+on:
+  push:
+    tags: ['desktop-v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  costruisci:
+    name: installatore ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-latest      # Apple Silicon
+            dist: dist:mac
+            file: Tavolo-Studio-*-mac-arm64.dmg
+          - os: windows-latest
+            dist: dist:win
+            file: Tavolo-Studio-*-windows-x64.exe
+    defaults:
+      run:
+        shell: bash
+        working-directory: desktop
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '26'
+          cache: npm
+          cache-dependency-path: desktop/package-lock.json
+      - name: La versione del tag è quella di package.json
+        if: startsWith(github.ref, 'refs/tags/desktop-v')
+        run: |
+          v=$(node -p "require('./package.json').version")
+          if [ "${GITHUB_REF_NAME#desktop-v}" != "$v" ]; then
+            echo "::error::Il tag $GITHUB_REF_NAME non corrisponde alla versione di desktop/package.json ($v): cambia la versione o il tag"
+            exit 1
+          fi
+      - run: npm ci
+      - name: Costruisci
+        env:
+          # niente certificati da cercare: macOS usa la firma ad hoc del file di configurazione, Windows nessuna
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+        run: npm run ${{ matrix.dist }}
+      - name: Prova l'app costruita
+        run: |
+          node tests/test_pacchetto.mjs 2>&1 | tee "$RUNNER_TEMP/prova.log"; s=${PIPESTATUS[0]}
+          if [ "$s" != 0 ]; then
+            { grep '^FAIL' "$RUNNER_TEMP/prova.log" || tail -n 1 "$RUNNER_TEMP/prova.log"; } | head -n 20 | sed 's/%/%25/g' | while IFS= read -r l; do echo "::error title=test_pacchetto ${{ matrix.os }}::$l"; done
+          fi
+          exit "$s"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: installatore-${{ runner.os }}
+          path: desktop/dist/${{ matrix.file }}
+          if-no-files-found: error
+          retention-days: 14
+
+  pubblica:
+    name: Release
+    needs: costruisci
+    if: startsWith(github.ref, 'refs/tags/desktop-v')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: installatore-*
+          path: dist
+          merge-multiple: true
+      - name: Impronte SHA-256
+        working-directory: dist
+        run: sha256sum Tavolo-Studio-* > SHA256SUMS.txt && cat SHA256SUMS.txt
+      - name: Pubblica la Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          v="${GITHUB_REF_NAME#desktop-v}"
+          cat > note.md <<EOF
+          Tavolo Studio per PC, versione $v: gli editor del sito (TikZ, MathTeX, TableTeX) e Tavolo EditorTeX, che compila con il LaTeX del computer.
+
+          **Scarica**
+          - Mac con processore Apple (M1 e successivi): \`Tavolo-Studio-$v-mac-arm64.dmg\`
+          - Windows 10 e 11 (64 bit): \`Tavolo-Studio-$v-windows-x64.exe\`
+
+          **Prima apertura** (l'app non ha una firma a pagamento, l'avviso compare solo la prima volta)
+          - Mac: apri il .dmg e trascina Tavolo Studio in Applicazioni. Al primo avvio macOS dice che non può verificarla: Impostazioni di Sistema → Privacy e sicurezza → «Apri comunque».
+          - Windows: se compare «Windows ha protetto il PC», scegli «Ulteriori informazioni» → «Esegui comunque».
+
+          **Per compilare** serve LaTeX: MiKTeX (miktex.org) su Windows, MacTeX (tug.org/mactex) o MiKTeX su Mac. Senza LaTeX i tre editor funzionano lo stesso.
+
+          Le impronte dei file sono in \`SHA256SUMS.txt\`. Istruzioni complete nel README, alla voce «Installazione».
+          EOF
+          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            # la Release c'è già (esecuzione ripetuta): si sostituiscono i file
+            gh release upload "$GITHUB_REF_NAME" dist/* --clobber
+          else
+            gh release create "$GITHUB_REF_NAME" dist/* --verify-tag --title "Tavolo Studio $v (app per PC)" --notes-file note.md
+          fi
